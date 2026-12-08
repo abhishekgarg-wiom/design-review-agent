@@ -153,7 +153,7 @@ ol.order li.sol::before{background:var(--you)}
  <p>It reviews a design in detail before you sign off: at <b>Review 1</b> (agree the solution) and <b>Review 3</b> (final approval of the built app). It starts from the problem, checks 54 things with evidence, passes what can be measured, and brings you only the calls that need a designer. You tap your answers, copy one reply, and paste it on the ticket.</p>
 </div></header>
 <nav class="topnav" aria-label="Sections"><div class="links">
-<a href="#how">How it works</a><a href="#start">Start here</a><a href="#who">Who decides</a><a href="#see">How to look at a design</a><a href="#ask">Questions to ask</a><a href="#checks">What it checks</a><a href="#serious">How serious</a><a href="#sign">Reviewing and signing</a><a href="#talk">How it asks you</a><a href="#example">Example</a><a href="#learn">It learns</a></div>
+<a href="#how">How it works</a><a href="#start">Start here</a><a href="#who">Who decides</a><a href="#see">How to look at a design</a><a href="#ask">Questions to ask</a><a href="#checks">What it checks</a><a href="#serious">How serious</a><a href="#sign">Reviewing and signing</a><a href="#talk">How it asks you</a><a href="#example">Example</a><a href="#call">Your call</a><a href="#learn">It learns</a></div>
 <button type="button" id="navcopy">Start: copy prompt</button></nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <main class="wrap">
@@ -310,6 +310,16 @@ ol.order li.sol::before{background:var(--you)}
  <p class="note">Time: about 26 minutes per review, with no person involved until the message.</p>
 </section>
 
+<section id="call"><h2>Your call on each problem, and how it reaches the ticket</h2>
+ <p class="lead">You decide on the review page. Nothing needs editing anywhere else.</p>
+ <ol class="sub">
+  <li><b>On each problem</b> in Problems found, pick <b>Fix it</b>, <b>Won't fix</b> or <b>Not a problem</b>. For the last two, write one line on why. Your picks are kept in your browser if you close the page.</li>
+  <li><b>Copy my reply</b> (the bar at the bottom) gives one text: your sign-off, your answers to questions, and a line per problem, for example: <em>F2 Won't fix (When the code is locked...): for the customer, the engineer and Wiom are the same.</em></li>
+  <li><b>Paste it as a comment on the review ticket in Linear</b>, or send it to the agent. The agent records it: a Won't fix or Not a problem is closed with your name, the date and your reason, and shows on the page as "Decided".</li>
+ </ol>
+ <p class="note">Problems for other people (the PM, another team) have no call for you: they decide those. Your reasons are kept, so the agent stops raising the same thing on the next review.</p>
+</section>
+
 <section id="learn"><h2>It learns from you, and is measured</h2>
  <p class="lead">Every time you agree or disagree with a problem, or pick an option, it is stored as one record (agreements too). The agent reads past rejections, so it stops raising what designers keep rejecting.</p>
  <ul class="sub">
@@ -321,7 +331,7 @@ ol.order li.sol::before{background:var(--you)}
  <p class="note">Built from proven practice: Nielsen Norman Group design critiques and severity ratings, the cognitive walkthrough, independent AI judges with a verification pass, and code-review rules where an approval is cleared when the work changes.</p>
 </section>
 </main>
-<footer><div class="wrap">Design Review Agent v1.4 · github.com/abhishekgarg-wiom/design-review-agent · owner: Abhishek Garg</div></footer>
+<footer><div class="wrap">Design Review Agent v1.5 · github.com/abhishekgarg-wiom/design-review-agent · owner: Abhishek Garg</div></footer>
 <script type="text/plain" id="tpl">Run a design review with the Design Review Agent.
 
 Review: {{REV}}

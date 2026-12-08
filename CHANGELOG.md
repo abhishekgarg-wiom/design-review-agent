@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.5 · 2026-12-08 · The designer's call on each problem
+
+The designer could answer questions on the page, but had nowhere to say "I won't fix this, and why" about a problem.
+- Each open problem on the review page has **Your call: Fix it · Won't fix · Not a problem**, with a one-line reason for the last two. Calls are saved in the browser and go into **Copy my reply**, now also on Problems found. The reply is pasted as a comment on the review ticket, or sent to the agent.
+- `drcheck.py reply <review.json> <reply> "<who>"` records the whole reply: sign-off, answers, calls. Won't fix and Not a problem close the problem with who, when and why (shown as "Decided: ..."); a call without a reason, or on another person's item, is refused. It feeds the calibration records, so the verifier stops raising what designers have already turned down.
+- Self-test covers both.
+
 ## v1.4 · 2026-12-08 · Industry standards, measured
 
 Three self-directed rounds: research (design review standards, and how the best AI review agents are built and measured), build, and a retest on test 1.

@@ -81,7 +81,9 @@ Each reviewer writes `lanes/<lane>.json` with the same shape (only its own check
         "fix_shot": {"screen": "cc12", "label": "Use this pattern"},
         "why": ""                      // kind none only: why no screen can show it
       },
-      "status": "open",                // open | fixed | accepted (designer accepted it as is) | dropped
+      "status": "open",                // open | fixed | accepted (designer accepted it as is: Won't fix or Not a problem) | dropped
+      // designer_view (set by drcheck reply or judge): {"view": "agree|accept|reject", "who", "why"}
+      //   agree = Fix it, accept = Won't fix (real, not fixed now), reject = Not a problem
       "fixed_by": "",                  // when fixed: the later version or decision, with its date
       "dropped_why": ""                // when dropped: why (no evidence, same as F2, a recorded choice ...)
     }
@@ -122,3 +124,10 @@ Rules the checker enforces:
 - no em dashes, no system codes in `summary`, and plain words in `what` and `why`;
 - **short words**: `what` and `why` at most 20 words each, `suggestion` at most 15 (detail goes in `detail`);
 - **a picture for every open problem** about a screen or a journey (checks J, G, U, W, V, C, and R1-S4): `visual` of kind `screen` or `flow` whose screens exist in `screens`; `none` only with a `why`.
+
+## The designer's reply (set by `drcheck.py reply`)
+
+- `sign`: `{"text": "Approve", "who", "date"}`, the sign-off line.
+- `questions[].answer`: `"B by <who>, <date>"`.
+- `designer_notes`: `[{"who", "date", "text"}]`, from a "Change: ..." line.
+- Reply line per problem: `F2 Won't fix (<short title>): <reason>`, `F5 Not a problem: <reason>`, `F7 Fix it`. A reason is needed for the first two.

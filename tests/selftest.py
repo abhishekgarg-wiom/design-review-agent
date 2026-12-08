@@ -82,4 +82,17 @@ if shutil.which("node"):
     failed += ok_js.returncode != 0
 else:
     print("page script: not checked (node not installed)")
+# The designer's reply from the page: a won't fix needs a reason and closes the problem; others' items are refused
+fid = good()["findings"][0]["id"]
+def reply(text):
+    rp = os.path.join(td, "reply.json"); json.dump(good(), open(rp, "w"))
+    res = subprocess.run([sys.executable, "-c", f"import sys;sys.path.insert(0,{os.path.join(ROOT,'checks')!r});import drcheck;drcheck.CAL={os.path.join(td,'cal.jsonl')!r};drcheck.cmd_reply({rp!r},{text!r},'Designer')"], capture_output=True, text=True)
+    return res.returncode, json.load(open(rp))
+code2, rr2 = reply(f"Approve\n{fid} Won't fix: for the customer they are all the same")
+f2 = next(f for f in rr2["findings"] if f["id"] == fid)
+short_refused = reply(f"{fid} Not a problem: no")[0] != 0
+closed = code2 == 0 and f2["status"] == "accepted" and "won't fix" in f2["accepted_by"] and not drcheck.validate(rr2)
+print(("caught" if short_refused else "MISSED") + ": not a problem without a reason")
+print(("ok" if closed else "BROKEN") + ": won't fix with a reason closes the problem and the review still passes")
+failed += (not short_refused) + (not closed)
 sys.exit(1 if failed else 0)

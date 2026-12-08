@@ -13,7 +13,9 @@ Usage:
   drcheck.py message [--chat|--ticket|--note] <MSG_file.md>   validate a message (chat to the person: default;
                                          ticket: the ticket comment; note: a draft for another person)
   drcheck.py answer <review.json> <Qid> <letter> "<who, when, words>"   record a designer's answer
-  drcheck.py judge <review.json> <Fid> agree|reject "<who, when>" ["why"]   record the designer's view of a finding
+  drcheck.py judge <review.json> <Fid> agree|accept|reject "<who, when>" ["why"]   record the designer's view of a finding
+  drcheck.py reply <review.json> <reply.txt> "<who>"   record a designer's whole reply from the review page
+                                         (sign-off, Q answers, per-problem calls), then add it to calibration
   drcheck.py learn <review.json> [calibration.jsonl]   add the designer's answers and views to the calibration records
   drcheck.py stats [calibration.jsonl]   how often designers agree, per check; which trial checks can leave trial
 """
@@ -475,15 +477,72 @@ CAL = os.path.join(os.path.dirname(HERE), "examples", "calibration.jsonl")
 def cmd_judge(path, fid, view, who, why=""):
     r = json.load(open(path, encoding="utf-8"))
     f = next((f for f in r["findings"] if f["id"] == fid), None)
-    if not f or view not in ("agree", "reject"):
-        fail([f"no finding {fid}, or view is not agree/reject"])
+    if not f or view not in ("agree", "accept", "reject"):
+        fail([f"no finding {fid}, or view is not agree/accept/reject"])
     f["designer_view"] = {"view": view, "who": who, "why": why}
     json.dump(r, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"{fid}: {view} by {who}")
 
 
-def cmd_learn(path, cal=CAL):
+CALLS = {"fix it": "fix", "fix": "fix", "won't fix": "wont", "wont fix": "wont", "not a problem": "no"}
+
+
+def cmd_reply(path, reply_file, who):
+    """Record the reply a designer copied from the review page (or wrote on the ticket in the same shape).
+
+    Lines: a sign-off line (Approve... / Changes needed), "Q1 A, Q2 B", one line per problem
+    ("F2 Won't fix (short title): reason", "F5 Not a problem: reason", "F7 Fix it"), "Change: ...".
+    Won't fix and Not a problem close the problem (status accepted, with who, when and why) and need a reason.
+    """
+    import datetime
+    r = json.load(open(path, encoding="utf-8"))
+    text = open(reply_file, encoding="utf-8").read() if os.path.exists(reply_file) else reply_file
+    when = datetime.date.today().isoformat()
+    errs, done = [], []
+    for line in [l.strip() for l in text.splitlines() if l.strip()]:
+        m = re.match(r"^(F\d+)\s+(fix it|fix|won.?t fix|not a problem)\b(?:\s*\([^)]*\))?\s*:?\s*(.*)$", line, re.I)
+        if m:
+            fid, call, why = m.group(1), CALLS.get(m.group(2).lower().replace("\u2019", "'"), "wont"), m.group(3).strip()
+            f = next((f for f in r["findings"] if f["id"] == fid), None)
+            if not f:
+                errs.append(f"{fid}: no such problem"); continue
+            if f["decider"] == "other":
+                errs.append(f"{fid}: this is for {f.get('owner') or 'another owner'}, not the designer; ask them"); continue
+            if call != "fix" and len(why.split()) < 3:
+                errs.append(f"{fid}: {m.group(2)} needs a reason (a few words)"); continue
+            if call == "fix":
+                f["designer_view"] = {"view": "agree", "who": who, "why": why}
+            else:
+                f["status"] = "accepted"
+                label = "won't fix" if call == "wont" else "not a problem"
+                f["accepted_by"] = f"{who}, {when}: {label}: {why}"
+                f["designer_view"] = {"view": "accept" if call == "wont" else "reject", "who": who, "why": why}
+            done.append(f"{fid} {call}")
+            continue
+        qs = re.findall(r"\b(Q\d+)\s+([A-D])\b", line)
+        if qs:
+            for qid, letter in qs:
+                q = next((q for q in r["questions"] if q["id"] == qid), None)
+                if not q or letter not in [o["key"] for o in q["options"]]:
+                    errs.append(f"{qid} {letter}: no such question or option"); continue
+                q["answer"] = f"{letter} by {who}, {when}"
+                done.append(f"{qid} {letter}")
+            continue
+        if re.match(r"^(approve|changes needed)", line, re.I):
+            r["sign"] = {"text": line, "who": who, "date": when}; done.append("sign-off: " + line); continue
+        if line.lower().startswith("change:"):
+            r.setdefault("designer_notes", []).append({"who": who, "date": when, "text": line[7:].strip()}); done.append("note"); continue
+    if errs:
+        fail(errs)
+    r["verdict"] = verdict_for(r["findings"])
+    json.dump(r, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print("recorded: " + "; ".join(done) + f" · verdict now {r['verdict']}")
+    cmd_learn(path)
+
+
+def cmd_learn(path, cal=None):
     """Every designer answer and view becomes one record. One in four goes to the test split and is never shown to reviewers."""
+    cal = cal or CAL
     import hashlib
     r = json.load(open(path, encoding="utf-8"))
     case = f'{r.get("title")} {r.get("review")} {r.get("version")}'
@@ -522,7 +581,7 @@ def cmd_stats(cal=CAL):
     for row in rows:
         k = (row["kind"], row["check"])
         a, t = per.get(k, (0, 0))
-        per[k] = (a + (row["designer"] == "agree"), t + 1)
+        per[k] = (a + (row["designer"] in ("agree", "accept")), t + 1)  # accept: real, but not fixed now
     f_ag = sum(a for (k, _), (a, t) in per.items() if k == "finding"); f_t = sum(t for (k, _), (a, t) in per.items() if k == "finding")
     q_ag = sum(a for (k, _), (a, t) in per.items() if k == "question"); q_t = sum(t for (k, _), (a, t) in per.items() if k == "question")
     print(f"{len(rows)} records · findings designers kept: {f_ag}/{f_t} · suggested option picked: {q_ag}/{q_t}")
@@ -552,6 +611,8 @@ if __name__ == "__main__":
         cmd_answer(*a[1:])
     elif c == "judge" and len(a) in (5, 6):
         cmd_judge(*a[1:])
+    elif c == "reply" and len(a) == 4:
+        cmd_reply(*a[1:])
     elif c == "learn" and len(a) in (2, 3):
         cmd_learn(*a[1:])
     elif c == "stats" and len(a) in (1, 2):

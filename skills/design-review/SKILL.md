@@ -129,7 +129,10 @@ Review page: <link>
 
 ## Step 6 · Answers and sign-off
 
-- Record each answer: `python3 checks/drcheck.py answer <review.json> Q2 B "<name>, <time>, '<words>'"`, and a line in `REVIEW_LOG.md`. "Accept all suggestions" records every suggested option.
+**Where the designer decides:** on the review page. Each open problem (not those for other people) has **Your call: Fix it · Won't fix · Not a problem**, with a one-line reason for the last two. Calls are saved in their browser and go into **Copy my reply** (bottom bar on Your decisions and Problems found), with the sign-off and the answers to questions. The designer pastes that reply as a comment on the review ticket in Linear, or sends it to you.
+
+- **A reply in that shape** (in chat, or found on the ticket with `list_comments`): save it as `reply_<date>.txt` and run `python3 checks/drcheck.py reply <review.json> reply_<date>.txt "<name>"`. It records the sign-off, every Q answer and every call: Won't fix and Not a problem close the problem (`accepted`, with who, when and the reason; shown on the page as "Decided: ..."), Fix it keeps it open. It refuses a call without a reason, and a call on another person's item. It also adds everything to the calibration records. Then re-run `drcheck.py review`, rebuild and republish the page, and add the calls to `MSG_ticket_comment.md` if the designer has not posted the reply themselves.
+- Record each answer given another way: `python3 checks/drcheck.py answer <review.json> Q2 B "<name>, <time>, '<words>'"`, and a line in `REVIEW_LOG.md`. "Accept all suggestions" records every suggested option.
 - A designer answer can change a result (a designer check becomes `pass`; a finding becomes `accepted`). Re-run `drcheck.py review`, rebuild the page.
 - The yes: as `signoff.md` §3. Log `DESIGNER YES ...`. Never treat a pressed button or someone's summary as the yes.
 - "post it": post `MSG_ticket_comment.md` on the review ticket (the Review 1 ticket, or the problem-diagnosis or PRD ticket) and log the link.
@@ -137,7 +140,7 @@ Review page: <link>
 
 ## Step 7 · Learn and measure (every run)
 
-1. For each finding the designer agrees or disagrees with (their reply, a ticket comment): `drcheck.py judge <review.json> F<n> agree|reject "<who, when>" "<why>"`. Answers to questions are recorded by `drcheck.py answer`.
+1. Calls from the page are recorded by `drcheck.py reply`. For a view given another way: `drcheck.py judge <review.json> F<n> agree|accept|reject "<who, when>" "<why>"` (accept: real, but not fixed now). Answers to questions are recorded by `drcheck.py answer`.
 2. `drcheck.py learn <review.json>` adds them to `examples/calibration.jsonl` (agreements too). "Accept all suggestions" replies are not counted as agreement.
 3. `drcheck.py stats` shows, per check, how often designers agree, and which trial checks can leave trial (30 or more cases at 90% or more).
 4. **Each release of this agent:** run `python3 tests/evalrun.py tests/golden/<case>/expected.json <review.json>...` on every test case and write the numbers in CHANGELOG. A drop in what it finds is a regression. Add a case whenever people find a problem the agent missed.
