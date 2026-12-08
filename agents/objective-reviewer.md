@@ -19,6 +19,7 @@ This is the most important lane. A beautiful design that does not move the goal 
 
 ## How to work
 
+0. **Start from the problem diagnosis** named in `diagnosis` (review.base.json). It is the main source for the customer, the problem, the cause, the goal and the jobs; other files only add to it. If `diagnosis.status` is `missing`, the problem checks (R1-P1 to P5) are `cannot_tell` with the note "problem diagnosis not shared yet".
 1. **Write the problem in your own words** into the `context` you return: customer, problem, cause, goal (number from, to, by when), jobs (functional, emotional, social). Also write the project overview the designer reads before any problem (shape in `reference/review-json.md`): `in_short` (at most 40 words), `numbers` (2 to 4 facts from the sources), `solution` (at most 60 words, as the customer sees it), `chain_steps` (3 to 7 steps, the last is the goal moving; mark a `weak` link in at most 15 words), `scope` (in, out), `agreed` (decisions already made, with who and when) and `related` (other tickets that touch this one). Someone who has never seen the project must understand it from these alone. If a part is missing in the sources, that is a finding under R1-P1 to P5 (owner: the PM, `decider: "other"` when only the PM can supply it).
 2. **Build two tables** (keep them in your `note` fields, short):
    - **Step to goal** (R1-S1): every step of each main journey, and the goal or job it serves. A step serving neither is a finding: "extra step".

@@ -12,6 +12,13 @@ Each reviewer writes `lanes/<lane>.json` with the same shape (only its own check
   "version": "prototype v5",           // what exactly was reviewed
   "reviewed_at": "2026-12-08 14:10",
   "sources": [ {"name": "Review 1 brief", "ref": "SOLUTION_WORKFLOW.md §0", "sha": "ab12cd34ef56"} ],
+  "diagnosis": {                       // the problem diagnosis the review is judged against (SKILL.md Step 1b)
+    "status": "found_unlabelled",      // attached | found_unlabelled | missing
+    "name": "Pickup_Custody_Handshake_Brief.html",
+    "where": "PLA-284 description, under 'Spec/ PRD'",   // where it was found, in plain words
+    "link": "https://...",               // optional
+    "assigner": "Bhavin"                 // who is asked to attach it (not needed when attached)
+  },
   "prototype_url": "https://...",        // optional: the working prototype (Review 1) or the hand-over prototype (Review 3); each problem gets "Try it in the prototype"
   "screens": [ "/path/to/<app>/prototype/capture", "/path/to/storyboard/png" ],   // folders the pictures come from: a folder with flow.json (built app) or a folder of .png files
 

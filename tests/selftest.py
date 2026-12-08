@@ -25,7 +25,7 @@ def good():
     for c in cs:
         if c["id"] == "R3-V2": c["result"] = "fail"; c["findings"] = ["F1"]
     return {"screens": [SCR], "review": "R3", "title": "Test", "app": "customer app", "version": "v1", "sources": [], "context": {"customer": "c", "problem": "p", "goal": "g", "in_short": "A short line.", "solution": "What we build.", "jobs": {"functional": "Get the refund."}, "chain_steps": [{"step": "One"}, {"step": "Two", "weak": "May fail"}, {"step": "Goal moves"}], "numbers": [{"value": "64%", "label": "fail today"}]},
-            "checks": cs, "findings": [f], "questions": qs, "for_others": [], "verdict": "ready_to_sign", "summary": "Ready to sign, one medium problem."}
+            "diagnosis": {"status": "attached", "name": "Brief", "where": "ticket"}, "checks": cs, "findings": [f], "questions": qs, "for_others": [], "verdict": "ready_to_sign", "summary": "Ready to sign, one medium problem."}
 
 bad = {
  "designer check passed by agent": lambda r: [c.update(result="pass") for c in r["checks"] if c["id"] == "R3-T1"],
@@ -47,6 +47,8 @@ bad = {
  "solution not written as steps": lambda r: r["context"].update(chain_steps=[{"step": "One"}]),
  "problem not linked to the project": lambda r: r["findings"][0].pop("affects"),
  "link to a step that does not exist": lambda r: r["findings"][0].update(affects={"part": "step:9", "how": "x"}),
+ "no diagnosis status": lambda r: r.pop("diagnosis"),
+ "diagnosis not attached and assigner not asked": lambda r: r["diagnosis"].update(status="found_unlabelled", assigner="Bhavin"),
  "too many words": lambda r: r["findings"][0].update(what=" ".join(["word"] * 30)),
 }
 ok = drcheck.validate(good())

@@ -86,8 +86,17 @@ def project_tab(r, ctx, open_f):
         n = len(fs)
         return f'<a class="hit" href="#{e(fs[0]["id"])}" data-go="{e(fs[0]["id"])}" style="color:{fg};background:{bg}">{n} problem{"s" if n > 1 else ""}</a>'
 
+    d = r.get("diagnosis") or {}
+    dn = e(d.get("name"))
+    if d.get("link"):
+        dn = f'<a href="{e(d["link"])}" target="_blank" rel="noopener">{dn}</a>'
+    diag = {
+        "attached": f'<div class="diag ok"><b>Judged against the problem diagnosis:</b> {dn}, attached on the ticket.</div>',
+        "found_unlabelled": f'<div class="diag warn"><b>Judged against the problem diagnosis:</b> {dn}. It is not attached on the ticket as the problem diagnosis; found in {e(d.get("where"))}. {e(d.get("assigner"))} is asked to attach it.</div>',
+        "missing": f'<div class="diag bad"><b>No problem diagnosis was shared.</b> The problem and goal below come from the ticket and brief; the problem checks are "can\'t tell". {e(d.get("assigner"))} is asked to share it.</div>',
+    }.get(d.get("status"), "")
     q, sub = STAGE[r["review"]]
-    out = [f'<div class="stage"><div class="eyebrow">What this review decides · 1 minute read</div><h2>{e(q)}</h2><p class="mute">{e(sub)}</p></div>']
+    out = [diag, f'<div class="stage"><div class="eyebrow">What this review decides · 1 minute read</div><h2>{e(q)}</h2><p class="mute">{e(sub)}</p></div>']
     if ctx.get("in_short"):
         out.append(f'<p class="inshort">{e(ctx["in_short"])}</p>')
     if ctx.get("numbers"):
@@ -272,6 +281,7 @@ h3.area{{margin:22px 0 8px}}
 .novis{{width:220px;padding:16px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);font-size:14px}}
 details.more summary{{cursor:pointer;color:var(--pink);font-size:14px;font-weight:600}}details.more dl{{padding:8px 0 0}}
 .qv{{margin:4px 0 12px}}
+.diag{{border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px}}.diag.ok{{background:#E3F6EC}}.diag.warn{{background:#FEF6D8}}.diag.bad{{background:#FDE7EA}}.diag a{{color:inherit}}
 .stage{{background:var(--lav);border-radius:16px;padding:16px 20px}}.stage h2{{margin:4px 0;font-size:22px}}.stage p{{margin:0}}
 .inshort{{font-size:19px;line-height:1.5;margin:20px 0}}
 .nums{{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}}.num1{{border:1px solid var(--line);border-radius:14px;padding:14px 16px}}.num1 b{{display:block;font-size:30px;color:var(--pink);line-height:1.1}}.num1 span{{font-size:14px;color:var(--mute)}}

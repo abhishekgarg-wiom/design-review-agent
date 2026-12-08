@@ -35,6 +35,27 @@ Anything missing: ask, in the HARD RULE shape. Example: "Q1 · What should I rev
 
 Create the review folder: `<run>/design-review/<R1|R3>-<YYYYMMDD-HHMM>/` (or `~/design-reviews/<slug>/<R1|R3>-<time>/` with links only), with `sources/`, `lanes/`.
 
+## Step 1b · Is the problem diagnosis on the ticket?
+
+The whole review is judged against the problem diagnosis (the PM's document: the problem, who has it, the evidence, why it happens, the measure of success; a suggested approach is fine). The designer must be able to open it from the review ticket. Look in this order and stop at the first hit:
+
+1. **The ticket itself** (Linear tools: `get_issue`, then `list_comments`): attachments, files embedded in the description, links in the description and comments.
+2. **Inside what is attached**: the Review 1 page, the prototype, the hand-over pages, linked docs. Diagnoses are often linked from there.
+3. **The parent ticket and linked tickets.**
+4. **A Solution to Design run folder:** `source/`.
+
+Judge by the content, not the file name: it is the diagnosis if it states the problem, the evidence and the measure of success. A brief that does this counts, even if named "Spec" or "PRD".
+
+Record it in `review.base.json` as `diagnosis` (shape in `reference/review-json.md`), then:
+
+| Found | Status | What you do |
+|---|---|---|
+| Attached on the ticket and clearly named as the problem diagnosis | `attached` | Nothing. Use it as the main source. |
+| On the ticket under another name, or only inside an attached page, a linked ticket or the run folder | `found_unlabelled` | Use it. Draft a short note to the **assigner** (the person who assigned the review ticket to the designer; if the history does not say, the ticket's creator) asking them to attach it to the ticket as "Problem diagnosis", saying where you found it. It goes in `for_others`, never blocks, and is posted only on "post it". |
+| Nowhere | `missing` | Draft the note to the assigner asking them to share and attach it. Ask the person running you, in the HARD RULE shape: A. Wait for the diagnosis (suggested for Review 1: the direction is judged against it) · B. Review now from the brief and ticket, mark the problem checks "can't tell", and re-check them when it comes (suggested for Review 3) · C. Stop. |
+
+The review page shows the status at the top of **The project**, so the designer knows what the review was judged against.
+
 ## Step 2 · Gather the sources
 
 Record every source in `review.base.json` "sources" with name, where, and the first 12 characters of its SHA-256 (files) or the version (artifacts, tickets), so the review says exactly what it covered.

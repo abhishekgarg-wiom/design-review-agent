@@ -110,6 +110,24 @@ def words(x):
     return len(str(x or "").split())
 
 
+def check_diagnosis(r):
+    """The review must say what problem diagnosis it was judged against, and ask the assigner when it is not properly on the ticket."""
+    d = r.get("diagnosis") or {}
+    st = d.get("status")
+    if st not in ("attached", "found_unlabelled", "missing"):
+        return ["diagnosis.status must be attached, found_unlabelled or missing (SKILL.md Step 1b)"]
+    errs = []
+    if st != "missing" and not (str(d.get("name", "")).strip() and str(d.get("where", "")).strip()):
+        errs.append("diagnosis: give its name and where it was found")
+    if st != "attached":
+        who = str(d.get("assigner", "")).strip()
+        if not who:
+            errs.append("diagnosis is not attached on the ticket: name the assigner to ask")
+        elif not any(who.lower() in str(o.get("to", "")).lower() for o in r.get("for_others", [])):
+            errs.append(f"diagnosis is not attached on the ticket: add a for_others note to {who} asking to attach it")
+    return errs
+
+
 def check_overview(ctx):
     """The project tab: a designer who has never seen the project must understand it before the problems."""
     errs = []
@@ -178,6 +196,7 @@ def validate(r):
         if not str(ctx.get(k, "")).strip():
             errs.append(f"context.{k} is empty: the review must start from the customer, the problem and the goal")
     errs += check_overview(ctx)
+    errs += check_diagnosis(r)
 
     fids = {f.get("id") for f in r["findings"]}
     qs = {q.get("id"): q for q in r["questions"]}
