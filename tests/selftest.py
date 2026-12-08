@@ -20,11 +20,11 @@ def good():
     opt = lambda k: {"key": k, "label": "Option " + k, "goal": "g", "customer_effort": "c", "risk": "r", "team_effort": "t"}
     qs = [{"id": f"Q{i}", "about": c["id"], "text": "Which way?", "options": [opt("A"), opt("B")], "suggested": "A", "why": "Because.", "for": "designer", "answer": ""}
           for i, c in enumerate([c for c in cs if c["decider"] == "designer"], 1)]
-    f = {"id": "F1", "check": "R3-V2", "lane": "visual", "what": "Chat buttons are 45 dp tall.", "why": "Hard to tap for many customers.", "rule": "R3-V2", "evidence": ["hf3-chat"], "where": ["hf3-chat"], "severity": "medium", "sure": 95, "decider": "agent", "status": "open",
+    f = {"id": "F1", "check": "R3-V2", "lane": "visual", "what": "Chat buttons are 45 dp tall.", "why": "Hard to tap for many customers.", "rule": "R3-V2", "evidence": ["hf3-chat"], "where": ["hf3-chat"], "severity": "medium", "sure": 95, "decider": "agent", "status": "open", "affects": {"part": "quality", "how": "Small buttons are missed"},
          "visual": {"kind": "screen", "shots": [{"screen": "hf3-chat", "mark": {"text": "Call engineer"}, "label": "45 dp, needs 48"}]}}
     for c in cs:
         if c["id"] == "R3-V2": c["result"] = "fail"; c["findings"] = ["F1"]
-    return {"screens": [SCR], "review": "R3", "title": "Test", "app": "customer app", "version": "v1", "sources": [], "context": {"customer": "c", "problem": "p", "goal": "g"},
+    return {"screens": [SCR], "review": "R3", "title": "Test", "app": "customer app", "version": "v1", "sources": [], "context": {"customer": "c", "problem": "p", "goal": "g", "in_short": "A short line.", "solution": "What we build.", "jobs": {"functional": "Get the refund."}, "chain_steps": [{"step": "One"}, {"step": "Two", "weak": "May fail"}, {"step": "Goal moves"}], "numbers": [{"value": "64%", "label": "fail today"}]},
             "checks": cs, "findings": [f], "questions": qs, "for_others": [], "verdict": "ready_to_sign", "summary": "Ready to sign, one medium problem."}
 
 bad = {
@@ -43,6 +43,10 @@ bad = {
  "picture of a screen that does not exist": lambda r: r["findings"][0]["visual"]["shots"][0].update(screen="nope"),
  "box on words not on the screen": lambda r: r["findings"][0]["visual"]["shots"][0].update(mark={"text": "Pay now"}),
  "flow without the broken step": lambda r: r["findings"][0].update(visual={"kind": "flow", "flow": [{"screen": "hf2-chat"}, {"screen": "hf3-chat"}, {"screen": "cc12"}]}),
+ "no project overview": lambda r: r["context"].pop("in_short"),
+ "solution not written as steps": lambda r: r["context"].update(chain_steps=[{"step": "One"}]),
+ "problem not linked to the project": lambda r: r["findings"][0].pop("affects"),
+ "link to a step that does not exist": lambda r: r["findings"][0].update(affects={"part": "step:9", "how": "x"}),
  "too many words": lambda r: r["findings"][0].update(what=" ".join(["word"] * 30)),
 }
 ok = drcheck.validate(good())

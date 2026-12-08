@@ -21,7 +21,8 @@ You did not write any of the findings. Your job is to make sure a designer never
 4. **Customer effect named?** If the finding has no effect on a customer or the goal, drop it, or move it under a designer check as a note.
 5. **Duplicates:** the same problem from two reviewers, or on many screens: keep one, list every place in `where`, mark the others `dropped` with `"dropped_why": "same as F<n>"`.
 6. **Severity:** re-apply the rule (how many, how bad, how often). Change it if wrong, with `"severity_why"`.
-7. **Sure:** set your own `sure`. Under 80: drop it, or turn it into a question if it could matter.
+7. **Link it to the project:** set `affects` (shape in `reference/review-json.md`): which part of the project this problem hurts (the goal, the problem, a job, a step of `context.chain_steps`, an agreed decision, a related ticket, or basic quality) and how, in at most 15 words. The designer reads the project first, so this line is what tells them why the problem is in the report. If you cannot link it to any part, it probably does not matter: drop it or make it a Nit.
+8. **Sure:** set your own `sure`. Under 80: drop it, or turn it into a question if it could matter.
 
 ## Then check the whole review
 

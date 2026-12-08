@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3 · 2026-12-08 · Understand the project first, review fast
+
+The designer should know the project before reading any problem, and see why each problem is there:
+- The review page opens on **1. The project** (a 1 minute read): what this review decides, the feature in short, 2 to 4 key numbers, the customer, the problem and why it happens, the goal, the jobs to be done, the solution as 3 to 7 steps with weak links in red, scope, decisions already agreed, and other tickets that touch it.
+- **Why the problems matter:** every open problem names the part of the project it hurts (the goal, a job, a solution step, an agreed decision, another ticket, or basic quality) and how. The project tab groups the problems by that part, and each problem card shows a "Why it matters" line.
+- Screens show in a phone frame, like the Solution to Design prototype. Each problem has "Try it in the prototype" when the prototype link is known.
+- `drcheck.py` refuses a review with no overview, a solution not written as steps, or a problem not linked to the project.
+
 ## v1.2 · 2026-12-08 · Visual reviews
 
 The designer said the review was too text heavy. Now problems are shown, not described:

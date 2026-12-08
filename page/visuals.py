@@ -79,7 +79,8 @@ class Painter:
             badge = f'<b class="num">{e(n)}</b>' if n else ""
             mark = f'<div class="mk" style="left:{l*100:.2f}%;top:{t*100:.2f}%;width:{w*100:.2f}%;height:{h*100:.2f}%">{badge}</div>'
         cap = f'<div class="cap">{e(label)}</div>' if label else ""
-        return f'<figure class="ph {size} {cls}"><div class="scr {c}" style="aspect-ratio:{iw}/{ih}">{mark}</div>{cap}</figure>'
+        dev = " dev" if ih > iw * 1.3 else " wide"  # a phone screen gets a phone frame; a wide page does not
+        return f'<figure class="ph {size} {cls}{dev}"><div class="scr {c}" style="aspect-ratio:{iw}/{ih}">{mark}</div>{cap}</figure>'
 
     def flow(self, steps, size="s"):
         out = []
@@ -88,7 +89,7 @@ class Painter:
             if i:
                 dash = 'stroke-dasharray="5 4"' if bad else ""
                 cls = "arr bad" if bad else "arr"
-                out.append(f'<div class="{cls}" aria-hidden="true"><svg viewBox="0 0 40 16" width="40" height="16"><path d="M2 8h30" stroke-width="3" fill="none" {dash}/><path d="M28 2l9 6-9 6" fill="none" stroke-width="3"/></svg></div>')
+                out.append(f'<div class="{cls}" aria-hidden="true"><svg viewBox="0 0 40 16" width="30" height="16"><path d="M2 8h30" stroke-width="3" fill="none" {dash}/><path d="M28 2l9 6-9 6" fill="none" stroke-width="3"/></svg></div>')
             if "missing" in st:
                 out.append(f'<div class="step miss"><div class="ph {size} gap"><span>Missing</span><p>{e(st["missing"])}</p></div></div>')
                 continue
@@ -124,8 +125,10 @@ class Painter:
 
 
 CSS = """
-.ph{margin:0;display:flex;flex-direction:column;gap:6px}.ph.m{width:min(250px,70vw)}.ph.s{width:150px}
+.ph{margin:0;display:flex;flex-direction:column;gap:6px}.ph.m{width:min(250px,70vw)}.ph.s{width:136px}
 .scr{position:relative;width:100%;background-size:100% 100%;border-radius:14px;border:1px solid #d9d2e3;box-shadow:0 2px 10px rgba(22,16,33,.10);overflow:hidden}
+.ph.dev .scr{border:7px solid #1d1726;border-radius:26px;box-shadow:0 0 0 1px #3a3147,0 6px 18px rgba(22,16,33,.18)}.ph.s.dev .scr{border-width:5px;border-radius:18px}
+.ph.wide.m{width:min(420px,80vw)}
 .ph.good .scr{outline:3px solid #00804A;outline-offset:2px}
 .mk{position:absolute;border:3px solid #E5004B;border-radius:8px;box-shadow:0 0 0 4px rgba(229,0,75,.18)}
 .mk .num{position:absolute;top:-13px;left:-13px;width:24px;height:24px;border-radius:50%;background:#E5004B;color:#fff;font-size:13px;display:grid;place-items:center;font-weight:800}

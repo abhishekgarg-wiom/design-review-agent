@@ -86,7 +86,7 @@ Every check belongs to exactly one lane. While they run, tell the person in one 
 
 ## Step 5 · The review page and the messages
 
-1. `python3 page/build_review_page.py <review folder>/review.json` makes `REVIEW_PAGE.html`. If the artifact tools are available, publish it as a private artifact titled `Design review: <title> (<Review 1 | Review 3>)` and keep the link.
+1. `python3 page/build_review_page.py <review folder>/review.json` makes `REVIEW_PAGE.html`. It opens on **The project**: what the review decides, the feature in short, the key numbers, customer, problem, goal, jobs to be done, the solution as steps (weak links in red), scope, agreed decisions, related tickets, and where the problems hit. A designer reads it first, so every problem after it makes sense. It comes from `context` (objective reviewer) and each finding's `affects` (verifier). If the artifact tools are available, publish it as a private artifact titled `Design review: <title> (<Review 1 | Review 3>)` and keep the link.
 2. Write `MSG_to_designer.md` (the message in chat) and `MSG_ticket_comment.md` (for the review ticket), in the shape of `signoff.md` §1 and `asking-questions.md`. Check them: `drcheck.py message --chat MSG_to_designer.md` and `drcheck.py message --ticket MSG_ticket_comment.md` (a ticket comment has no status lines).
 3. For each `for_others` item, write its draft `MSG_<to>.md` (the name in its `draft` field), and check it with `drcheck.py message --note`.
 

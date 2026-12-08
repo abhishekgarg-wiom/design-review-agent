@@ -182,12 +182,16 @@ ol.order li.sol::before{background:var(--you)}
    <tr><td><b>Coverage</b> (Review 3)</td><td>Was everything agreed built, and nothing extra?</td></tr></table></div></li>
   <li><b class="h">Double-check every problem</b> <span class="tag t-agent">Agent</span>
    <ul class="sub"><li>A separate checker reopens the proof of each problem, drops false alarms and repeats, and keeps only real ones.</li><li>A code check then refuses the review if any rule is broken (a designer call passed by the agent, a problem without proof, a vague question).</li></ul></li>
+  <li><b class="h">Draw every problem</b> <span class="tag t-agent">Agent</span>
+   <ul class="sub"><li><b>On a screen:</b> the real screen in a phone frame with a numbered red box on the exact button or text.</li><li><b>In a journey:</b> the screens in order joined by arrows; the broken step in red, and a missing step as a red "Missing" card where it should be.</li><li>Only two short lines of text per problem; the evidence is folded away.</li></ul></li>
+  <li><b class="h">Link each problem to the project</b> <span class="tag t-agent">Agent</span>
+   <ul class="sub"><li>Every problem says which part of the project it hurts (the goal, a job, a solution step, an agreed decision, another ticket, or basic quality) and how, in one line.</li><li>A problem that hurts nothing is dropped.</li></ul></li>
   <li><b class="h">Sort into three piles</b> <span class="tag t-agent">Agent</span>
    <ul class="sub"><li><b>Passed by the agent:</b> what can be measured ("the button is 45 dp, the rule is 48 dp").</li><li><b>For you:</b> judgement calls: direction, trade-offs, new patterns, look and feel.</li><li><b>For other people:</b> rules another team owns. Never blocks you.</li></ul></li>
   <li><b class="h">Verdict by rule</b> <span class="tag t-agent">Agent</span>
    <ul class="sub"><li><b>Blocked</b> (a serious problem), <b>Changes needed</b> (an important one), or <b>Ready to sign</b>.</li></ul></li>
   <li><b class="h">You get one short message and one page</b> <span class="tag t-you">You</span>
-   <ul class="sub"><li>The verdict, your decisions (A/B/C, the suggestion already picked), the problems, and everything already checked.</li></ul></li>
+   <ul class="sub"><li><b>Read in this order, about 10 minutes:</b> 1. The project (1 minute: problem, goal, jobs to be done, the solution as steps, and why each problem matters) · 2. Summary (verdict and top problems as pictures) · 3. Your decisions · 4. Problems found.</li><li>The verdict, your decisions (A/B/C, the suggestion already picked), the problems, and everything already checked.</li></ul></li>
   <li><b class="h">You sign in one paste</b> <span class="tag t-own">Designer signs</span>
    <ul class="sub"><li>Change any pick you disagree with, tap <b>Copy my reply</b>, paste it on the ticket.</li></ul></li>
   <li><b class="h">It learns</b> <span class="tag t-agent">Agent</span>
@@ -291,7 +295,7 @@ ol.order li.sol::before{background:var(--you)}
  <p class="lead">The agent was run on a real, finished task. People had already signed it off, so we know what they caught, and when.</p>
  <div class="grid2">
   <div class="card"><h3>Review 1 · Agree the solution</h3>
-   <p><b>Verdict:</b> <span class="tag" style="background:#E3F6EC;color:#00804A">Ready to sign</span>, with 5 decisions for the designer.</p>
+   <p class="mute small">Every problem is shown on its screen, boxed, or as a flow of screens with arrows.</p><p><b>Verdict:</b> <span class="tag" style="background:#E3F6EC;color:#00804A">Ready to sign</span>, with 5 decisions for the designer.</p>
    <ul class="check"><li>The return code at the door answers the main pain: both sides now confirm the pickup.</li><li>8 Medium design fixes, for example missing offline cases, and "इंजीनियर" and "टेक्नीशियन" used for the same person.</li><li>For the PM, not blocking: the goal has no target or date, and a partner can delay entering the code to avoid the carry fee.</li><li>It flagged the clash with the account-deletion ticket (IOS-41), which people found only at the very end.</li></ul>
    <p><a href="https://claude.ai/artifact/AQXup9NTZqD5B8TUyD1ej6">Open the Review 1 review page</a></p></div>
   <div class="card"><h3>Review 3 · Final approval</h3>
@@ -309,7 +313,7 @@ ol.order li.sol::before{background:var(--you)}
  <p class="note">Built from proven practice: Nielsen Norman Group design critiques and severity ratings, the cognitive walkthrough, independent AI judges with a verification pass, and code-review rules where an approval is cleared when the work changes.</p>
 </section>
 </main>
-<footer><div class="wrap">Design Review Agent v1.1 · github.com/abhishekgarg-wiom/design-review-agent · owner: Abhishek Garg</div></footer>
+<footer><div class="wrap">Design Review Agent v1.3 · github.com/abhishekgarg-wiom/design-review-agent · owner: Abhishek Garg</div></footer>
 <script type="text/plain" id="tpl">Run a design review with the Design Review Agent.
 
 Review: {{REV}}

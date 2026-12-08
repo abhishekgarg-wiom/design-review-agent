@@ -106,6 +106,57 @@ def check_visual(v, where, scr):
     return errs
 
 
+def words(x):
+    return len(str(x or "").split())
+
+
+def check_overview(ctx):
+    """The project tab: a designer who has never seen the project must understand it before the problems."""
+    errs = []
+    for k, lim in (("in_short", 40), ("solution", 60)):
+        if not str(ctx.get(k, "")).strip():
+            errs.append(f"context.{k} is empty: the designer reads the project overview first")
+        elif words(ctx[k]) > lim:
+            errs.append(f"context.{k} is {words(ctx[k])} words; at most {lim}")
+    if not str((ctx.get("jobs") or {}).get("functional", "")).strip():
+        errs.append("context.jobs.functional is empty: say the customer's main job")
+    steps = ctx.get("chain_steps") or []
+    if not 3 <= len(steps) <= 7:
+        errs.append(f"context.chain_steps has {len(steps)} steps; write the solution as 3 to 7 steps")
+    for i, st in enumerate(steps, 1):
+        if not str(st.get("step", "")).strip():
+            errs.append(f"context.chain_steps {i} is empty")
+        elif words(st["step"]) > 12:
+            errs.append(f"context.chain_steps {i} is {words(st['step'])} words; at most 12")
+        if words(st.get("weak")) > 15:
+            errs.append(f"context.chain_steps {i}: weak is {words(st.get('weak'))} words; at most 15")
+    nums = ctx.get("numbers") or []
+    if len(nums) > 4 or any(not str(n.get("value", "")).strip() or not str(n.get("label", "")).strip() for n in nums):
+        errs.append("context.numbers: at most 4, each with value and label")
+    for k in ("in_short", "solution"):
+        errs += plain_problems(str(ctx.get(k, "")), f"context.{k}")
+    return errs
+
+
+AFFECT_PARTS = re.compile(r"^(goal|problem|job:(functional|emotional|social)|step:\d+|agreed|related|quality)$")
+
+
+def check_affects(f, ctx):
+    fid = f.get("id", "?")
+    a = f.get("affects") or {}
+    part = str(a.get("part", ""))
+    if not part or not str(a.get("how", "")).strip():
+        return [f"finding {fid}: say which part of the project it hurts and how (affects); the verifier sets it"]
+    errs = []
+    if not AFFECT_PARTS.match(part):
+        errs.append(f"finding {fid}: affects.part '{part}' must be goal, problem, job:functional|emotional|social, step:<n>, agreed, related or quality")
+    elif part.startswith("step:") and not 1 <= int(part[5:]) <= len(ctx.get("chain_steps") or []):
+        errs.append(f"finding {fid}: affects.part {part} is not a step in context.chain_steps")
+    if words(a.get("how")) > 15:
+        errs.append(f"finding {fid}: affects.how is {words(a.get('how'))} words; at most 15")
+    return errs
+
+
 def validate(r):
     errs = []
     scr = None
@@ -126,6 +177,7 @@ def validate(r):
     for k in ["customer", "problem", "goal"]:
         if not str(ctx.get(k, "")).strip():
             errs.append(f"context.{k} is empty: the review must start from the customer, the problem and the goal")
+    errs += check_overview(ctx)
 
     fids = {f.get("id") for f in r["findings"]}
     qs = {q.get("id"): q for q in r["questions"]}
@@ -193,6 +245,7 @@ def validate(r):
                 n = len(str(f.get(k, "")).split())
                 if n > lim:
                     errs.append(f"finding {fid}: {k} is {n} words; at most {lim} (put detail in 'detail')")
+            errs += check_affects(f, ctx)
             if f.get("visual"):
                 errs += check_visual(f["visual"], f"finding {fid}", scr)
             elif VISUAL_AREAS.match(str(f.get("check", ""))) and f.get("decider") != "other":

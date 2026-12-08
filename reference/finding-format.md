@@ -13,6 +13,7 @@
 | **Severity** | How serious (below) | High |
 | **Sure** | How sure the agent is, 0 to 100 | 90 |
 | **Decides** | `agent` or `designer` (or the other owner) | agent |
+| **Matters because** (`affects`) | The part of the project it hurts (goal, problem, a job, a step of the solution, an agreed decision, a related ticket, or basic quality) and how, in at most 15 words | "Step 3 of the solution: without data the code never arrives." |
 | **Suggestion** | One way to fix it (optional, never a full redesign) | "Move it into the sticky bottom bar." |
 
 Describe the problem and its effect. Do not prescribe pixels.

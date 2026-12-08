@@ -12,6 +12,7 @@ Each reviewer writes `lanes/<lane>.json` with the same shape (only its own check
   "version": "prototype v5",           // what exactly was reviewed
   "reviewed_at": "2026-12-08 14:10",
   "sources": [ {"name": "Review 1 brief", "ref": "SOLUTION_WORKFLOW.md §0", "sha": "ab12cd34ef56"} ],
+  "prototype_url": "https://...",        // optional: the working prototype (Review 1) or the hand-over prototype (Review 3); each problem gets "Try it in the prototype"
   "screens": [ "/path/to/<app>/prototype/capture", "/path/to/storyboard/png" ],   // folders the pictures come from: a folder with flow.json (built app) or a folder of .png files
 
   "context": {                         // the problem, in the reviewer's own words
@@ -20,7 +21,18 @@ Each reviewer writes `lanes/<lane>.json` with the same shape (only its own check
     "cause": "...",
     "goal": "Share of pickups both sides confirm: 0% today, target ...",
     "jobs": {"functional": "...", "emotional": "...", "social": "..."},
-    "chain": "Customer gets the OTP in chat, gives it to the engineer, so custody is confirmed by both, so the number moves"
+    "chain": "Customer gets the OTP in chat, gives it to the engineer, so custody is confirmed by both, so the number moves",
+    // The project overview the designer reads first (tab "The project"). Plain words, no codes.
+    "in_short": "At most 40 words: what this feature is and why it exists, in one breath",
+    "numbers": [ {"value": "64%", "label": "of pickups fail today"} ],          // 2 to 4 facts that show the size of the problem, with where they come from in sources
+    "solution": "At most 60 words: what the team decided to build, as the customer will see it",
+    "chain_steps": [                     // the chain as 3 to 7 short steps, in order; the last one is the goal moving
+      {"step": "Ticket message says a code will come", "weak": ""},
+      {"step": "Customer reads the code to the engineer", "weak": "Needs mobile data at the door; nothing tells them"}   // weak: at most 15 words, only where the link may not hold
+    ],
+    "scope": {"in": ["..."], "out": ["..."]},           // what this review covers, and what it does not
+    "agreed": ["Payout only after the code (PM, 5 Dec)"],  // decisions already made: the review does not reopen them
+    "related": [ {"ref": "IOS-41", "what": "Account deletion also changes the return flow"} ]
   },
 
   "checks": [
@@ -50,6 +62,8 @@ Each reviewer writes `lanes/<lane>.json` with the same shape (only its own check
       "decider": "agent",              // agent | designer | other
       "owner": "",                     // for decider "other": who (PM, payments team, Ashish ...)
       "suggestion": "...",
+      "affects": {"part": "step:2", "how": "Without data the code never arrives, so the handover is not confirmed"},
+                                       // why this problem matters to this project. part: goal | problem | job:functional | job:emotional | job:social | step:<n> (1-based, in chain_steps) | agreed | related | quality (basic quality any screen must meet). how: at most 15 words. The verifier sets it.
       "detail": "",                    // optional longer explanation, folded on the page
       "visual": {                      // added by the illustrator; required for problems about a screen or a journey
         "kind": "screen",              // screen | flow | none

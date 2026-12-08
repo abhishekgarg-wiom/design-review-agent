@@ -42,6 +42,109 @@ def checks_titles():
     return t
 
 
+PART_NAMES = {"goal": "The goal", "problem": "The problem", "job:functional": "Job: get it done", "job:emotional": "Job: how they feel",
+              "job:social": "Job: how they are seen", "agreed": "An agreed decision", "related": "Another ticket", "quality": "Basic quality"}
+STAGE = {"R1": ("Is this the right solution, before it is built?", "You agree the direction. Problems here are cheap to fix: nothing is built yet."),
+         "R3": ("Is what was built right, and ready to ship?", "You give the final approval. The direction was agreed at Review 1; this checks the built app keeps it.")}
+
+
+def part_name(part):
+    if part.startswith("step:"):
+        return "Solution step " + part[5:]
+    return PART_NAMES.get(part, part)
+
+
+def try_it(f, r):
+    url = r.get("prototype_url")
+    if not url or (f.get("visual") or {}).get("kind") in (None, "none"):
+        return ""
+    return f'<p class="try"><a href="{e(url)}" target="_blank" rel="noopener">Try it in the prototype ↗</a></p>'
+
+
+def matters(f):
+    a = f.get("affects") or {}
+    if not a.get("part"):
+        return ""
+    return '<p class="mat"><b>Why it matters: ' + e(part_name(a["part"])) + '.</b> ' + e(a.get("how")) + '</p>'
+
+
+def project_tab(r, ctx, open_f):
+    """The overview a designer reads before any problem, so every concern makes sense."""
+    steps = ctx.get("chain_steps") or []
+    hits = {}
+    for f in open_f:
+        p = (f.get("affects") or {}).get("part")
+        if p:
+            hits.setdefault(p, []).append(f)
+
+    def badge(part):
+        fs = hits.get(part, [])
+        if not fs:
+            return ""
+        worst = min(fs, key=lambda f: list(SEV).index(f["severity"]))
+        _, fg, bg = SEV[worst["severity"]]
+        n = len(fs)
+        return f'<a class="hit" href="#{e(fs[0]["id"])}" data-go="{e(fs[0]["id"])}" style="color:{fg};background:{bg}">{n} problem{"s" if n > 1 else ""}</a>'
+
+    q, sub = STAGE[r["review"]]
+    out = [f'<div class="stage"><div class="eyebrow">What this review decides · 1 minute read</div><h2>{e(q)}</h2><p class="mute">{e(sub)}</p></div>']
+    if ctx.get("in_short"):
+        out.append(f'<p class="inshort">{e(ctx["in_short"])}</p>')
+    if ctx.get("numbers"):
+        out.append('<div class="nums">' + "".join(f'<div class="num1"><b>{e(n["value"])}</b><span>{e(n["label"])}</span></div>' for n in ctx["numbers"]) + "</div>")
+    cause = f'<p class="mute small" style="margin-top:8px"><b>Why it happens:</b> {e(ctx.get("cause"))}</p>' if ctx.get("cause") else ""
+    out.append('<h2 class="sh">Who it is for, and what is wrong today</h2><div class="grid">'
+               f'<div class="card"><h3>The customer</h3><p>{e(ctx.get("customer"))}</p></div>'
+               f'<div class="card"><h3>The problem {badge("problem")}</h3><p>{e(ctx.get("problem"))}</p>{cause}</div>'
+               f'<div class="card goal"><h3>The goal {badge("goal")}</h3><p>{e(ctx.get("goal"))}</p></div></div>')
+    jobs = ctx.get("jobs") or {}
+    jl = [("functional", "Get it done", "What they are trying to do"), ("emotional", "How they want to feel", "While doing it"), ("social", "How they want to be seen", "By others")]
+    cards = "".join(f'<div class="card job"><h3>{t} {badge("job:" + k)}</h3><p class="mute small">{s2}</p><p>{e(jobs.get(k))}</p></div>' for k, t, s2 in jl if jobs.get(k))
+    if cards:
+        out.append('<h2 class="sh">Jobs to be done: what the customer is trying to get done</h2><div class="grid">' + cards + "</div>")
+    if ctx.get("solution") or steps or ctx.get("chain"):
+        out.append('<h2 class="sh">The solution</h2>')
+        if ctx.get("solution"):
+            out.append(f'<p>{e(ctx["solution"])}</p>')
+    if steps:
+        cells = []
+        for i, st in enumerate(steps, 1):
+            weak = st.get("weak")
+            if i > 1:
+                cells.append(f'<div class="carr{" bad" if weak else ""}" aria-hidden="true">→</div>')
+            wk = f'<p class="wk">May not hold: {e(weak)}</p>' if weak else ""
+            cells.append(f'<div class="cstep{" weak" if weak else ""}"><div class="cn">{i}</div><p>{e(st.get("step"))}</p>{wk}{badge("step:" + str(i))}</div>')
+        out.append('<h3 style="margin-top:14px">How it moves the goal, step by step</h3><div class="chainrow">' + "".join(cells)
+                   + '</div><p class="mute small">Red: a link that may not hold. A problem count shows where the review found trouble.</p>')
+    elif ctx.get("chain"):
+        out.append(f'<div class="card chain"><h3>How the solution moves the goal</h3><p>{e(ctx["chain"])}</p></div>')
+    li = lambda xs: "<ul>" + "".join(f"<li>{e(x)}</li>" for x in xs) + "</ul>"
+    sc = ctx.get("scope") or {}
+    side = []
+    if sc.get("in") or sc.get("out"):
+        body = (f'<h3>In this review</h3>{li(sc.get("in", []))}' if sc.get("in") else "") + (f'<h3 style="margin-top:10px">Not in it</h3>{li(sc["out"])}' if sc.get("out") else "")
+        side.append(f'<div class="card">{body}</div>')
+    if ctx.get("agreed"):
+        side.append(f'<div class="card"><h3>Already agreed {badge("agreed")}</h3><p class="mute small">The review does not reopen these.</p>{li(ctx["agreed"])}</div>')
+    if ctx.get("related"):
+        rel = "<ul>" + "".join(f'<li><b>{e(x.get("ref"))}</b> {e(x.get("what"))}</li>' for x in ctx["related"]) + "</ul>"
+        side.append(f'<div class="card"><h3>Other tickets that touch this {badge("related")}</h3>{rel}</div>')
+    if side:
+        out.append('<h2 class="sh">Boundaries</h2><div class="grid">' + "".join(side) + "</div>")
+    if hits:
+        order = ["problem", "goal", "job:functional", "job:emotional", "job:social"] + [f"step:{i}" for i in range(1, len(steps) + 1)] + ["agreed", "related", "quality"]
+        rows = []
+        for p in order + [p for p in hits if p not in order]:
+            fs = sorted(hits.get(p) or [], key=lambda f: list(SEV).index(f["severity"]))
+            if not fs:
+                continue
+            items = "".join(f'<li><a href="#{e(f["id"])}" data-go="{e(f["id"])}">{chip(*SEV[f["severity"]])} {e(f["affects"].get("how"))}</a></li>' for f in fs)
+            rows.append(f'<div class="hitrow"><div class="hp">{e(part_name(p))}</div><ul>{items}</ul></div>')
+        out.append('<h2 class="sh">Why the problems in this report matter</h2><p class="mute">Every open problem, by the part of the project it hurts. Tap one to see it.</p>' + "".join(rows))
+    out.append('<p style="margin-top:24px"><button class="next" type="button" data-tab="s">Next: the verdict and top problems →</button></p>')
+    return "".join(out)
+
+
 def build(r):
     titles = checks_titles()
     P = Painter(r.get("screens", []))
@@ -70,14 +173,7 @@ def build(r):
 <div class="counts">{''.join(f'<div><b style="color:{SEV[s][1]}">{cnt[s]}</b><span>{SEV[s][0]}</span></div>' for s in SEV)}<div><b style="color:#00804A">{len(passed)}</b><span>Checks passed</span></div><div><b style="color:#4B2BB3">{len(r["questions"])}</b><span>Your decisions</span></div><div><b style="color:#C2410C">{n_other}</b><span>For others</span></div></div></div>
 <p class="sum">{e(r.get("summary",""))}</p>
 {gallery}
-<h2 class="sh">The problem this solves</h2>
-<div class="grid">
- <div class="card"><h3>The customer</h3><p>{e(ctx.get("customer"))}</p></div>
- <div class="card"><h3>The problem</h3><p>{e(ctx.get("problem"))}</p>{f'<p class="mute"><b>Cause:</b> {e(ctx.get("cause"))}</p>' if ctx.get("cause") else ""}</div>
- <div class="card"><h3>The goal</h3><p>{e(ctx.get("goal"))}</p></div>
- <div class="card"><h3>Jobs to be done</h3><ul>{''.join(f"<li><b>{k.title()}:</b> {e(v)}</li>" for k, v in jobs.items() if v)}</ul></div>
-</div>
-{f'<div class="card chain"><h3>How the solution moves the goal</h3><p>{e(ctx.get("chain"))}</p></div>' if ctx.get("chain") else ""}
+<p class="mute small">The customer, the problem, the goal and the jobs are on <a href="#" data-tabl="x">The project</a>.</p>
 <p class="mute small">Reviewed: {e(r.get("version"))} · {e(r.get("reviewed_at",""))} · Sources: {e(", ".join(s.get("name","") + (" (" + s.get("ref","") + ")" if s.get("ref") else "") for s in r.get("sources", [])))}</p>'''
 
     # Decisions
@@ -119,7 +215,7 @@ def build(r):
         fl.append(f'''<article class="pc{' done' if st != 'open' else ''}{' other' if f['decider']=='other' else ''}{' wide' if (f.get('visual') or {}).get('kind')=='flow' else ''}" id="{e(f["id"])}">
 <div class="pv">{vis or '<div class="novis">No screen shows this: it is about the plan, not a screen.</div>'}</div>
 <div class="pt"><div class="ph1">{state}{chip(sl, sf, sb)} <span class="mute small">{e(dec)} · {e(f["id"])}</span></div>
-<h3 class="pw">{e(f["what"])}</h3><p class="py">{e(f["why"])}</p>{f'<p class="pf"><b>Fix:</b> {e(f["suggestion"])}</p>' if f.get("suggestion") else ''}{more}</div></article>''')
+<h3 class="pw">{e(f["what"])}</h3>{matters(f)}<p class="py">{e(f["why"])}</p>{try_it(f, r)}{f'<p class="pf"><b>Fix:</b> {e(f["suggestion"])}</p>' if f.get("suggestion") else ''}{more}</div></article>''')
     problems = "".join(fl) or '<p class="mute">No problems found.</p>'
 
     # Checks by area
@@ -176,20 +272,37 @@ h3.area{{margin:22px 0 8px}}
 .novis{{width:220px;padding:16px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);font-size:14px}}
 details.more summary{{cursor:pointer;color:var(--pink);font-size:14px;font-weight:600}}details.more dl{{padding:8px 0 0}}
 .qv{{margin:4px 0 12px}}
+.stage{{background:var(--lav);border-radius:16px;padding:16px 20px}}.stage h2{{margin:4px 0;font-size:22px}}.stage p{{margin:0}}
+.inshort{{font-size:19px;line-height:1.5;margin:20px 0}}
+.nums{{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}}.num1{{border:1px solid var(--line);border-radius:14px;padding:14px 16px}}.num1 b{{display:block;font-size:30px;color:var(--pink);line-height:1.1}}.num1 span{{font-size:14px;color:var(--mute)}}
+.card.goal{{border-left:4px solid #00804A}}.card.job{{border-top:4px solid var(--pink)}}
+.hit{{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;text-decoration:none;margin-left:6px;vertical-align:middle}}
+.chainrow{{display:flex;align-items:stretch;gap:6px;overflow-x:auto;padding:6px 2px 10px}}
+.cstep{{flex:1 1 0;min-width:130px;border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}}.cstep p{{margin:6px 0 0;font-size:14px}}.cstep .cn{{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}}
+.cstep.weak{{border:2px dashed #E5004B;background:#FFF5F8}}.cstep .wk{{color:#B00020;font-weight:600;font-size:13px}}.cstep .hit{{margin:8px 0 0}}
+.carr{{flex:none;align-self:center;font-size:22px;color:#7a6a92}}.carr.bad{{color:#E5004B}}
+.hitrow{{display:grid;grid-template-columns:180px 1fr;gap:12px;border-top:1px solid var(--line);padding:10px 0}}.hp{{font-weight:700}}.hitrow ul{{margin:0;padding:0;list-style:none}}.hitrow li{{margin:0 0 6px}}.hitrow a{{color:inherit;text-decoration:none}}.hitrow a:hover{{color:var(--pink)}}
+@media(max-width:560px){{.hitrow{{grid-template-columns:1fr}}}}
+.next{{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 22px;background:var(--pink);color:#fff;cursor:pointer;min-height:48px}}
+.try{{margin:0 0 8px;font-size:14px}}.try a{{color:var(--pink);font-weight:700}}
+.mat{{margin:0 0 8px;font-size:14px;background:var(--lav);border-radius:8px;padding:6px 10px}}
+
 @media(max-width:760px){{.pc{{grid-template-columns:1fr}}}}
 {VCSS}{P.style()}.ck td{{border-top:1px solid var(--line);padding:9px 8px;vertical-align:top;font-size:14px}}.ck td:first-child{{width:110px}}
 </style></head><body>
-<header><div class="eyebrow">Design review · {e(rev_name)}</div><h1>{e(r["title"])}</h1><p class="mute">{e(r["app"])} · {e(r["version"])}</p></header>
+<header><div class="eyebrow">Design review · {e(rev_name)}</div><h1>{e(r["title"])}</h1><p class="mute">{e(r["app"])} · {e(r["version"])}{f' · <a href="{e(r["prototype_url"])}" target="_blank" rel="noopener">Open the prototype ↗</a>' if r.get("prototype_url") else ""}</p></header>
 <nav><div role="tablist">
-<button role="tab" aria-selected="true" data-t="s">Summary</button><button role="tab" data-t="d">Your decisions ({len(r["questions"])})</button>
-<button role="tab" data-t="p">Problems found ({len(open_f)})</button><button role="tab" data-t="c">Checked by the agent ({len(passed)})</button><button role="tab" data-t="o">For other people ({len(r.get("for_others", []))})</button></div></nav>
+<button role="tab" aria-selected="true" data-t="x">1. The project</button><button role="tab" data-t="s">2. Summary</button><button role="tab" data-t="d">3. Your decisions ({len(r["questions"])})</button>
+<button role="tab" data-t="p">4. Problems found ({len(open_f)})</button><button role="tab" data-t="c">Checked by the agent ({len(passed)})</button><button role="tab" data-t="o">For other people ({len(r.get("for_others", []))})</button></div></nav>
 <main>
-<section id="s">{summary}</section><section id="d" hidden>{decisions}</section><section id="p" hidden>{problems}</section>
+<section id="x">{project_tab(r, ctx, open_f)}</section><section id="s" hidden>{summary}</section><section id="d" hidden>{decisions}</section><section id="p" hidden>{problems}</section>
 <section id="c" hidden><p class="mute">Every check, its result and its evidence. Passed checks were measured by the agent; you do not need to redo them.</p>{checks}</section>
 <section id="o" hidden><p class="mute">These are for other people. They do not block your sign-off.</p>{others}</section>
 </main>
 <script>
 const tabs=document.querySelectorAll('nav button');tabs.forEach(b=>b.onclick=()=>{{tabs.forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.t);scrollTo(0,0)}});
+{{const m=location.hash.match(/^#t=(\w)/);if(m){{const b=document.querySelector('nav button[data-t='+m[1]+']');if(b)setTimeout(()=>b.click(),0)}}}}
+document.querySelectorAll('[data-tab],[data-tabl]').forEach(b=>b.onclick=ev=>{{ev.preventDefault();document.querySelector('nav button[data-t='+(b.dataset.tab||b.dataset.tabl)+']').click()}});
 document.querySelectorAll('[data-go]').forEach(a=>a.onclick=ev=>{{ev.preventDefault();document.querySelector('nav button[data-t=p]').click();const t=document.getElementById(a.dataset.go);if(t){{t.scrollIntoView({{behavior:'smooth',block:'start'}});t.style.outline='3px solid #D9008D';setTimeout(()=>t.style.outline='',1600)}}}});
 const Q={qids},out=document.getElementById('out');
 function text(){{const p=Q.map(q=>{{const c=document.querySelector('input[name="'+q+'"]:checked');return c?q+' '+c.value:''}}).filter(Boolean);
