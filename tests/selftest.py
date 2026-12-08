@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Self-test: the checker must accept a good review and catch each kind of bad one."""
+import copy, json, os, subprocess, sys, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(ROOT, "checks")); import drcheck
+
+def good():
+    checks = drcheck.load_checks()
+    cs = []
+    for cid, ds in checks.items():
+        if not cid.startswith("R3-"): continue
+        d = "agent" if "agent" in ds else "designer"
+        cs.append({"id": cid, "lane": "x", "decider": d, "result": "pass" if d == "agent" else "for_designer", "evidence": ["screen cc1"], "note": "ok"})
+    opt = lambda k: {"key": k, "label": "Option " + k, "goal": "g", "customer_effort": "c", "risk": "r", "team_effort": "t"}
+    qs = [{"id": f"Q{i}", "about": c["id"], "text": "Which way?", "options": [opt("A"), opt("B")], "suggested": "A", "why": "Because.", "for": "designer", "answer": ""}
+          for i, c in enumerate([c for c in cs if c["decider"] == "designer"], 1)]
+    f = {"id": "F1", "check": "R3-V2", "lane": "visual", "what": "Chat buttons are 45 dp tall.", "why": "Hard to tap for many customers.", "rule": "R3-V2", "evidence": ["hf3-chat"], "where": ["hf3-chat"], "severity": "medium", "sure": 95, "decider": "agent", "status": "open"}
+    for c in cs:
+        if c["id"] == "R3-V2": c["result"] = "fail"; c["findings"] = ["F1"]
+    return {"review": "R3", "title": "Test", "app": "customer app", "version": "v1", "sources": [], "context": {"customer": "c", "problem": "p", "goal": "g"},
+            "checks": cs, "findings": [f], "questions": qs, "for_others": [], "verdict": "ready_to_sign", "summary": "Ready to sign, one medium problem."}
+
+bad = {
+ "designer check passed by agent": lambda r: [c.update(result="pass") for c in r["checks"] if c["id"] == "R3-T1"],
+ "finding with no evidence": lambda r: r["findings"][0].update(evidence=[]),
+ "low confidence finding": lambda r: r["findings"][0].update(sure=60),
+ "wrong verdict": lambda r: r["findings"][0].update(severity="high"),
+ "question without suggestion": lambda r: r["questions"][0].update(suggested="Z"),
+ "option missing team effort": lambda r: r["questions"][0]["options"][0].update(team_effort=""),
+ "check missing": lambda r: r["checks"].pop(),
+ "em dash in summary": lambda r: r.update(summary="Ready — sign."),
+ "code word in finding": lambda r: r["findings"][0].update(what="DD-11 is wrong"),
+}
+ok = drcheck.validate(good())
+assert not ok, ok
+print("good review: accepted")
+failed = 0
+for name, mut in bad.items():
+    r = good(); mut(r); errs = drcheck.validate(r)
+    print(("caught" if errs else "MISSED") + ": " + name + (" -> " + errs[0] if errs else ""))
+    failed += not errs
+td = tempfile.mkdtemp(); p = os.path.join(td, "review.json"); json.dump(good(), open(p, "w"))
+subprocess.run([sys.executable, os.path.join(ROOT, "page", "build_review_page.py"), p], check=True, stdout=subprocess.DEVNULL)
+assert os.path.getsize(os.path.join(td, "REVIEW_PAGE.html")) > 3000
+print("review page: built")
+sys.exit(1 if failed else 0)

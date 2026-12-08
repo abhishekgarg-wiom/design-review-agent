@@ -1,0 +1,86 @@
+# review.json: the review as data
+> **In plain words** · The one file that holds a review. The page, the message and the checker all read it.
+> - **What you need to do:** nothing.
+
+Each reviewer writes `lanes/<lane>.json` with the same shape (only its own checks and findings). The lead merges them, after the verifier, into `review.json`. `python3 checks/drcheck.py review <folder>/review.json` must pass before anything is shown to a person.
+
+```json
+{
+  "review": "R1",                      // "R1" or "R3"
+  "title": "Net-box return",           // the feature, plain
+  "app": "customer app",
+  "version": "prototype v5",           // what exactly was reviewed
+  "reviewed_at": "2026-12-08 14:10",
+  "sources": [ {"name": "Review 1 brief", "ref": "SOLUTION_WORKFLOW.md §0", "sha": "ab12cd34ef56"} ],
+
+  "context": {                         // the problem, in the reviewer's own words
+    "customer": "Lapsed prepaid customers, Hindi first, low-end Android",
+    "problem": "...",
+    "cause": "...",
+    "goal": "Share of pickups both sides confirm: 0% today, target ...",
+    "jobs": {"functional": "...", "emotional": "...", "social": "..."},
+    "chain": "Customer gets the OTP in chat, gives it to the engineer, so custody is confirmed by both, so the number moves"
+  },
+
+  "checks": [
+    {
+      "id": "R1-J2",
+      "lane": "journey",
+      "decider": "agent",              // copied from review-checks.md
+      "result": "pass",                // pass | fail | cannot_tell | for_designer
+      "evidence": ["prototype step 3", "screen cc14"],
+      "note": "One line: why it passed, or what would settle it",
+      "findings": ["F3"]               // ids of findings this check raised (fail only)
+    }
+  ],
+
+  "findings": [
+    {
+      "id": "F3",
+      "check": "R1-J2",
+      "lane": "journey",
+      "what": "...",
+      "why": "...",
+      "rule": "R1-J2 · the action must be visible",
+      "evidence": ["screen cc14"],
+      "where": ["prototype step 3", "screen cc14"],
+      "severity": "high",              // blocker | high | medium | nit
+      "sure": 90,                      // 0 to 100
+      "decider": "agent",              // agent | designer | other
+      "owner": "",                     // for decider "other": who (PM, payments team, Ashish ...)
+      "suggestion": "...",
+      "status": "open"                 // open | fixed | accepted (designer accepted it as is) | dropped
+    }
+  ],
+
+  "questions": [
+    {
+      "id": "Q1",
+      "about": "R1-S5",                // a check id or a finding id
+      "text": "Which return route should be first: engineer at home or partner office?",
+      "options": [
+        {"key": "A", "label": "Engineer at home first", "goal": "...", "customer_effort": "...", "risk": "...", "team_effort": "..."},
+        {"key": "B", "label": "Office first", "goal": "...", "customer_effort": "...", "risk": "...", "team_effort": "..."}
+      ],
+      "suggested": "A",
+      "why": "One sentence.",
+      "for": "designer",               // designer | other
+      "answer": ""                     // filled when answered: "A by Rukmum, 2026-12-08 15:02"
+    }
+  ],
+
+  "for_others": [ {"to": "PM", "what": "...", "draft": "MSG_pm.md"} ],
+
+  "verdict": "changes_needed",         // ready_to_sign | changes_needed | blocked
+  "summary": "Two to four plain sentences: the verdict and the main reason."
+}
+```
+
+Rules the checker enforces:
+- every check id is one from `review-checks.md` for that review;
+- a `designer` check is never `pass` unless a designer answered it (its question has an `answer`);
+- every `fail` raises at least one finding; every finding has `what`, `why`, `evidence`, `severity`, `sure` and a known check;
+- open findings with `sure` below 80 are not allowed (drop it, or turn it into a question);
+- every question has 2 or 3 options, each with all four points, a `suggested` that is one of them, and a `why`;
+- the verdict follows `finding-format.md`: an open blocker means `blocked`; else an open high means `changes_needed`; else `ready_to_sign`;
+- no em dashes, no system codes in `summary`, and plain words in `what` and `why`.
