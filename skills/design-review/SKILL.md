@@ -28,6 +28,8 @@ Find out, from the request or the start prompt:
 - **The inputs:** best is a Solution to Design run folder (`design-runs/<slug>/`). Otherwise links: the review ticket (Linear), the Review 1 page or prototype, the hand-over pages.
 - **The app** and its design owners (`decision-rights.md`), and **who is reviewing** (the designer).
 
+Always review the **latest version** (the newest prototype, workflow and build), unless told otherwise, and write exactly which in `version`.
+
 Anything missing: ask, in the HARD RULE shape. Example: "Q1 · What should I review? A. The run folder (suggested: every check can run) B. Only the links (some checks will be 'can't tell')".
 
 Create the review folder: `<run>/design-review/<R1|R3>-<YYYYMMDD-HHMM>/` (or `~/design-reviews/<slug>/<R1|R3>-<time>/` with links only), with `sources/`, `lanes/`.
@@ -66,22 +68,25 @@ Launch one subagent per lane, all at once, in the background. Give each this bri
 | situations (R1-U) | situations (R3-C2) |
 | words (R1-W) | words (R3-W1, W2) |
 | visual (R1-G1, G2, T1) | visual (R3-V1 to V5, T1) |
-| | coverage (R3-C1, C3, H1, H2, T2) |
+| | coverage (R3-C1, C3, C5, H1, H2, T2) |
 
-Every check belongs to exactly one lane. While they run, tell the person in one short status message what is running and how long (about 10 to 20 minutes).
+Every check belongs to exactly one lane. While they run, tell the person in one short status message what is running and how long (about 25 to 30 minutes in all).
 
 ## Step 4 · Merge, verify, summarise
 
 1. `python3 checks/drcheck.py merge <review folder>` (joins the lanes, numbers findings and questions, sets the verdict by rule).
 2. Launch the **verifier** (`agents/verifier.md`) on `review.json`. Wait for it.
-3. Write `summary` in `review.json`: 2 to 4 plain sentences: the verdict and the main reason, and what the designer must decide.
-4. `python3 checks/drcheck.py review <review folder>/review.json` must print PASS. Fix and re-run until it does. Never show a person a review that fails it.
+3. `python3 checks/drcheck.py tidy <review folder>/review.json` (renumbers the questions after the verifier and marks the first 5 for the message).
+4. **The sign-off question (Review 3, and Review 1 when asked to sign):** now that every problem is known, write it yourself as the last question, about R3-T2: A. Approve as is · B. Approve after the open High items are fixed · C. Changes needed first. Suggest by the verdict. Run `tidy` again.
+5. **A note whose owner is the designer** (they own the other ticket too): turn it into a question for them instead of a separate note.
+6. Write `summary` in `review.json`: 2 to 4 plain sentences, **at most 80 words**: the verdict and the main reason, and what the designer must decide. Items for other people never change the verdict; mention them in one clause.
+7. `python3 checks/drcheck.py review <review folder>/review.json` must print PASS. Fix and re-run until it does. Never show a person a review that fails it.
 
 ## Step 5 · The review page and the messages
 
 1. `python3 page/build_review_page.py <review folder>/review.json` makes `REVIEW_PAGE.html`. If the artifact tools are available, publish it as a private artifact titled `Design review: <title> (<Review 1 | Review 3>)` and keep the link.
-2. Write `MSG_to_designer.md` (the message in chat) and `MSG_ticket_comment.md` (for the review ticket), in the shape of `signoff.md` §1 and `asking-questions.md`. Run `python3 checks/drcheck.py message` on both.
-3. For each `for_others` item, write its draft `MSG_<to>.md`.
+2. Write `MSG_to_designer.md` (the message in chat) and `MSG_ticket_comment.md` (for the review ticket), in the shape of `signoff.md` §1 and `asking-questions.md`. Check them: `drcheck.py message --chat MSG_to_designer.md` and `drcheck.py message --ticket MSG_ticket_comment.md` (a ticket comment has no status lines).
+3. For each `for_others` item, write its draft `MSG_<to>.md` (the name in its `draft` field), and check it with `drcheck.py message --note`.
 
 The message to the person running you (shape):
 

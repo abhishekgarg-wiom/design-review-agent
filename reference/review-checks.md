@@ -97,6 +97,7 @@ Review 3 asks: **is what was built exactly what was agreed, complete, correct an
 | R3-C2 | Is **every unusual situation** designed and built, each with its screen? | For each situation, its screen. | agent |
 | R3-C3 | Is **nothing extra** built that nobody agreed? | Each screen traces to an agreed item or a recorded decision. | agent |
 | R3-C4 | Is every **change since Review 1** listed with why, and does it still serve the goal? | The change list. A change that changes the direction goes to the designer. | agent · **designer** (direction changes) |
+| R3-C5 | Is every problem **left open at Review 1** now fixed, or accepted by the designer in writing? | The last Review 1 review's open findings and questions (`design-review/R1-*/review.json`), or the Review 1 page's open items. One still open is a finding at its old severity. | agent |
 
 ### B. Screens are correct
 

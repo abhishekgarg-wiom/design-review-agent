@@ -9,7 +9,9 @@ Usage:
   drcheck.py checks [R1|R3]              list the check ids and who decides each
   drcheck.py merge <review-folder>       merge lanes/*.json into review.json, set the verdict
   drcheck.py review <review.json>        validate a review (must pass before showing anyone)
-  drcheck.py message <MSG_file.md>       validate a message to a person
+  drcheck.py tidy <review.json>          after the verifier: renumber questions, mark the first message's (at most 5)
+  drcheck.py message [--chat|--ticket|--note] <MSG_file.md>   validate a message (chat to the person: default;
+                                         ticket: the ticket comment; note: a draft for another person)
   drcheck.py answer <review.json> <Qid> <letter> "<who, when, words>"   record a designer's answer
 """
 import json, re, sys, os, glob
@@ -52,7 +54,8 @@ def fail(errs):
 
 
 def verdict_for(findings):
-    open_ = [f for f in findings if f.get("status", "open") == "open"]
+    # Items for other people (decider "other") never block the designer's sign-off.
+    open_ = [f for f in findings if f.get("status", "open") == "open" and f.get("decider") != "other"]
     if any(f.get("severity") == "blocker" for f in open_):
         return "blocked"
     if any(f.get("severity") == "high" for f in open_):
@@ -136,6 +139,10 @@ def validate(r):
         st = f.get("status", "open")
         if st not in ("open", "fixed", "accepted", "dropped"):
             errs.append(f"finding {fid}: status must be open, fixed, accepted or dropped")
+        if st == "fixed" and not str(f.get("fixed_by", "")).strip():
+            errs.append(f"finding {fid}: fixed, so say by what in fixed_by (a later version, a decision with its date)")
+        if st == "dropped" and not str(f.get("dropped_why", "")).strip():
+            errs.append(f"finding {fid}: dropped, so say why in dropped_why")
         try:
             sure = int(f.get("sure", 0))
         except Exception:
@@ -163,6 +170,12 @@ def validate(r):
             errs.append(f"question {qid}: the text must be a question ending with ?")
         errs += plain_problems(q.get("text", ""), f"question {qid}")
 
+    nums = [q.get("id") for q in r["questions"]]
+    if nums != [f"Q{i}" for i in range(1, len(nums) + 1)]:
+        errs.append(f"questions must be numbered Q1, Q2 ... in order; run: drcheck.py tidy <review.json>")
+    first = [q for q in r["questions"] if q.get("in_first_message")]
+    if len(first) > MAX_QUESTIONS_IN_MSG:
+        errs.append(f"{len(first)} questions marked in_first_message; at most {MAX_QUESTIONS_IN_MSG}")
     want = verdict_for(r["findings"])
     if r["verdict"] != want:
         errs.append(f"verdict is {r['verdict']} but the open findings make it {want}")
@@ -228,17 +241,23 @@ def cmd_review(path):
     print(f"PASS: review {r['review']} '{r['title']}', verdict {r['verdict']}; open: {n('blocker')} blocker, {n('high')} high, {n('medium')} medium, {n('nit')} nit; {passed} checks passed; {len(r['questions'])} questions")
 
 
-def cmd_message(path):
+def cmd_message(path, mode="chat"):
+    """chat: the message to the person (4 status lines). ticket: a ticket comment. note: a draft for another person."""
     t = open(path, encoding="utf-8").read()
     errs = []
-    head = t.split("\n**Q1", 1)[0]
+    m = re.search(r"\n\*\*Q\d", t)
+    head = t[: m.start()] if m else t
     body = re.sub(r"\|.*\|", "", head)
     words = len(re.findall(r"\w+", body))
-    if words > MAX_MSG_WORDS:
-        errs.append(f"{words} words before the questions; keep it under {MAX_MSG_WORDS} and link the review page for detail")
-    for label in ["Where we are", "Running now", "You need to", "Next"]:
-        if label.lower() not in t.lower():
-            errs.append(f"status line missing: '{label}'")
+    limit = {"chat": MAX_MSG_WORDS, "ticket": 220, "note": 150}[mode]
+    if words > limit:
+        errs = [e for e in errs if "words before the questions" not in e] + [f"{words} words before the questions; keep it under {limit}"]
+    if mode == "chat":
+        for label in ["Where we are", "Running now", "You need to", "Next"]:
+            if label.lower() not in t.lower():
+                errs.append(f"status line missing: '{label}'")
+    if mode == "ticket" and not re.search(r"approve", t, re.I):
+        errs.append("the ticket comment must say how to answer (Approve, or Q1 A ..., or change: ...)")
     qs = re.findall(r"^\*\*Q(\d+)", t, re.M)
     if len(qs) > MAX_QUESTIONS_IN_MSG:
         errs.append(f"{len(qs)} questions in one message; at most {MAX_QUESTIONS_IN_MSG}, the rest stay on the review page")
@@ -256,6 +275,21 @@ def cmd_message(path):
     if errs:
         fail(errs)
     print(f"PASS: message ok ({words} words before questions, {len(qs)} questions)")
+
+
+def cmd_tidy(path):
+    """After the verifier: renumber questions Q1.. in order, keeping references, and mark the first message's questions."""
+    r = json.load(open(path, encoding="utf-8"))
+    old = [q["id"] for q in r["questions"]]
+    m = {o: f"Q{i}" for i, o in enumerate(old, 1)}
+    for q in r["questions"]:
+        q["id"] = m[q["id"]]
+    if not any(q.get("in_first_message") for q in r["questions"]):
+        for q in r["questions"][:MAX_QUESTIONS_IN_MSG]:
+            q["in_first_message"] = True
+    r["verdict"] = verdict_for(r["findings"])
+    json.dump(r, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"renumbered {len(old)} questions; verdict {r['verdict']}")
 
 
 def cmd_answer(path, qid, letter, who):
@@ -281,8 +315,10 @@ if __name__ == "__main__":
         cmd_merge(a[1])
     elif c == "review" and len(a) == 2:
         cmd_review(a[1])
-    elif c == "message" and len(a) == 2:
-        cmd_message(a[1])
+    elif c == "message" and len(a) in (2, 3):
+        cmd_message(a[-1], a[1].lstrip("-") if len(a) == 3 else "chat")
+    elif c == "tidy" and len(a) == 2:
+        cmd_tidy(a[1])
     elif c == "answer" and len(a) == 5:
         cmd_answer(*a[1:])
     else:

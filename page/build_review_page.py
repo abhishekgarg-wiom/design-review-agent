@@ -43,7 +43,9 @@ def checks_titles():
 def build(r):
     titles = checks_titles()
     open_f = [f for f in r["findings"] if f.get("status", "open") == "open"]
-    cnt = {s: sum(1 for f in open_f if f["severity"] == s) for s in SEV}
+    mine = [f for f in open_f if f.get("decider") != "other"]
+    cnt = {s: sum(1 for f in mine if f["severity"] == s) for s in SEV}
+    n_other = len(open_f) - len(mine)
     passed = [c for c in r["checks"] if c["result"] == "pass"]
     v_label, v_col, v_text = VERDICT[r["verdict"]]
     ctx = r["context"]
@@ -53,7 +55,7 @@ def build(r):
     jobs = ctx.get("jobs", {})
     summary = f'''
 <div class="verdict" style="border-color:{v_col}"><div><div class="vl" style="color:{v_col}">{e(v_label)}</div><p>{e(v_text)}</p></div>
-<div class="counts">{''.join(f'<div><b style="color:{SEV[s][1]}">{cnt[s]}</b><span>{SEV[s][0]}</span></div>' for s in SEV)}<div><b style="color:#00804A">{len(passed)}</b><span>Checks passed</span></div><div><b style="color:#4B2BB3">{len(r["questions"])}</b><span>Your decisions</span></div></div></div>
+<div class="counts">{''.join(f'<div><b style="color:{SEV[s][1]}">{cnt[s]}</b><span>{SEV[s][0]}</span></div>' for s in SEV)}<div><b style="color:#00804A">{len(passed)}</b><span>Checks passed</span></div><div><b style="color:#4B2BB3">{len(r["questions"])}</b><span>Your decisions</span></div><div><b style="color:#C2410C">{n_other}</b><span>For others</span></div></div></div>
 <p class="sum">{e(r.get("summary",""))}</p>
 <div class="grid">
  <div class="card"><h3>The customer</h3><p>{e(ctx.get("customer"))}</p></div>

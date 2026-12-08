@@ -5,7 +5,7 @@
 ## In 30 seconds
 
 1. You give it a review: a Solution to Design run folder, or the review ticket and its links.
-2. It reads the problem first, then six reviewers check the design in parallel (about 10 to 20 minutes).
+2. It reads the problem first, then six reviewers check the design in parallel (about 25 to 30 minutes).
 3. You get one short message and a review page: the verdict, your decisions (A/B/C with a suggestion), the problems, and everything already checked.
 4. You tap your answers, copy one reply, paste it on the ticket. That is your sign-off.
 
@@ -25,7 +25,7 @@ Anything else you can say at any time: **"accept all suggestions"**, **"Q2 B"**,
 
 **Review 1 (28 checks):** the problem and goal are clear; every step serves the goal; every pain is solved; a logical chain from solution to the goal number; no harder than today; each step passes the four walkthrough questions (know what to do, see the action, connect it to the goal, see it worked); no dead ends; real entry points; unusual situations; plain words and message rules; decisions and risks; other teams' rules; patterns and containers.
 
-**Review 3 (17 checks):** everything agreed is built; every unusual situation is built; nothing extra; changes since Review 1 still serve the goal; design system, tap sizes (measured), readability, consistency, loading/empty/error states; the journey and words on the real screens; hand-over complete; linked tickets agree.
+**Review 3 (18 checks):** everything agreed is built; every problem left open at Review 1 is closed; every unusual situation is built; nothing extra; changes since Review 1 still serve the goal; design system, tap sizes (measured), readability, consistency, loading/empty/error states; the journey and words on the real screens; hand-over complete; linked tickets agree.
 
 The full list, with how each is checked: `reference/review-checks.md`.
 

@@ -44,4 +44,6 @@ How to choose: think of **how many** customers meet it, **how badly** it hurts t
 | **Changes needed** | At least one open High, no Blocker |
 | **Blocked** | At least one open Blocker |
 
+Only the designer's and the agent's own findings count. **Items for other people never change the verdict**; they are listed separately.
+
 The verdict is the agent's recommendation. Only the designer signs.

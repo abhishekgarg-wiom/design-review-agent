@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design Review Agent guide</title>
+<style>
+/* VOICE work: a how-to for PMs and designers, calm, scannable, decision-first
+   IDEA a transit route map of the run: stations are the reviews, the line is the agent's work
+   PICTURE the route across the first screen: start, three reviews, hand-over, who signs each
+   COLOUR Wiom: ink plum #161021, brand pink #D9008D, soft pink #FFCCED, white; night plum ground
+   TYPE Noto Sans 800 titles + Noto Sans text (Devanagari for Hindi lines)
+   LAYOUT title band with the route under it; then sections in one 1100px column, tables full width */
+:root{color-scheme:light;--bg:light-dark(#ffffff,#120d1b);--ink:light-dark(#161021,#f3eef8);--mute:light-dark(#5c5470,#b9b0c8);--line:light-dark(#e7e1ee,#2c2340);--card:light-dark(#faf7fc,#1a1426);--pink:#D9008D;--pinks:light-dark(#FFE3F4,#3a1030);--plum:#161021;--you:light-dark(#4b2bb3,#b3a0ff);--yous:light-dark(#ece7ff,#241c45);--ok:light-dark(#00804a,#4fd19a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans","Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+.hi{font-family:"Noto Sans Devanagari","Noto Sans",sans-serif}
+a{color:var(--pink);text-underline-offset:3px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+.top{background:linear-gradient(180deg,#FFF0F8,#ffffff);color:var(--ink);border-bottom:1px solid var(--line);padding:clamp(28px,5vw,56px) 0 clamp(24px,4vw,44px)}
+.top h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance;max-width:16em}
+.top p{margin:0;max-width:44em;color:var(--mute);font-size:17px}
+.route{margin-top:30px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;position:relative}
+.route::before{content:"";position:absolute;left:8%;right:8%;top:23px;height:6px;border-radius:3px;background:linear-gradient(90deg,#7a6a92,var(--pink))}
+.st{position:relative;text-align:center;padding:0 6px}
+.dot{width:52px;height:52px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-weight:800;font-size:15px;background:#fff;color:var(--plum);border:5px solid #7a6a92;position:relative}
+.st.own .dot{border-color:var(--pink);background:var(--pink);color:#fff}
+.st.you .dot{border-color:var(--you);background:var(--you);color:#fff}
+.st b{display:block;font-size:15px;line-height:1.25}
+.st span{display:block;font-size:13px;color:var(--mute);line-height:1.35;margin-top:3px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:22px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+nav.topnav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:8px max(4vw,16px)}
+nav.topnav .links{display:flex;gap:4px;white-space:nowrap;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+nav.topnav .links a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:6px 10px;border-radius:999px}
+nav.topnav .links a:hover,nav.topnav .links a:focus-visible{background:var(--pinks);outline:none}
+#navcopy{flex:none;font-family:inherit;font-weight:700;font-size:14px;padding:10px 18px;min-height:40px;border:0;border-radius:999px;background:var(--pink);color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(217,0,141,.25)}
+#navcopy:hover{filter:brightness(1.08)}
+#navcopy:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#161021;color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;transition:.2s;z-index:9;max-width:90vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.field .hint{font-size:13px;color:var(--mute);margin:0}
+.scroll{overflow-x:auto}
+section{padding:clamp(36px,5vw,64px) 0}
+main>section:nth-of-type(even){background:#F7F3FA;box-shadow:0 0 0 100vmax #F7F3FA;clip-path:inset(0 -100vmax)}
+main>section:nth-of-type(even) .card,main>section:nth-of-type(even) .quick>div,main>section:nth-of-type(even) .msg,main>section:nth-of-type(even) .pform{background:#fff}
+h2{position:relative}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:-.01em;margin:0 0 8px;font-weight:800;text-wrap:balance}
+h3{font-size:19px;margin:26px 0 8px;line-height:1.3}
+#steps h3{display:flex;align-items:center;gap:10px;margin:34px 0 6px;padding:10px 16px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:18px}
+#steps h3::before{content:"";width:12px;height:12px;border-radius:50%;flex:none;background:var(--ph,#7a6a92)}
+#steps h3.p2{--ph:#4b2bb3}#steps h3.p3{--ph:#D9008D}#steps h3.p4{--ph:#0e8a5f}
+.lead{color:var(--mute);margin:0 0 18px;max-width:46em}
+p{max-width:46em}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:700;padding:12px 14px;background:#F3EDF8;color:var(--ink);vertical-align:bottom;font-size:14px}
+td{padding:12px 14px;border-top:1px solid var(--line);vertical-align:top;background:#fff}
+.scroll:has(table){border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(22,16,33,.04)}
+td b{white-space:normal}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.t-own{background:var(--pinks);color:var(--pink)}
+.t-you{background:var(--yous);color:var(--you)}
+.t-agent{background:var(--card);color:var(--mute);border:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:0 1px 3px rgba(22,16,33,.05)}
+.card h3{margin-top:0}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+ol.steps>li{counter-increment:s;position:relative;padding:14px 0 14px 52px;border-bottom:1px solid var(--line)}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:13px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--card);border:1px solid var(--line)}
+ol.steps>li.gate::before{background:var(--pink);color:#fff;border-color:var(--pink)}
+ol.steps>li.gyou::before{background:var(--you);color:#fff;border-color:var(--you)}
+ol.steps b.h{font-size:17px}
+ul.sub{margin:6px 0 0;padding-left:20px;color:var(--ink)}
+ul.sub li{margin:3px 0}
+.who{font-size:13.5px;color:var(--mute);margin-top:4px}
+.msg{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--pink);border-radius:10px;padding:16px 18px;font-size:15px;max-width:44em}
+.msg p{margin:0 0 8px}
+.opt{display:block;padding:8px 12px;border-radius:8px;margin:6px 0;border:1px solid var(--line);background:var(--bg)}
+.opt.sug{border-color:var(--pink);background:var(--pinks)}
+.why{color:var(--mute);font-style:italic}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px;margin:18px 0}
+.fact{border-top:3px solid var(--pink);padding-top:8px}
+.fact strong{display:block;font-size:clamp(24px,3vw,30px);line-height:1.1;font-weight:800}
+.fact span{font-size:13.5px;color:var(--mute)}
+.note{font-size:13.5px;color:var(--mute)}
+.check li{margin:6px 0}
+code{font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+ol.story{list-style:none;margin:18px 0 0;padding:0;position:relative}
+ol.story::before{content:"";position:absolute;left:21px;top:10px;bottom:10px;width:3px;background:var(--line);border-radius:2px}
+ol.story li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:10px 0;position:relative}
+ol.story .sd{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--card);border:2px solid var(--line);z-index:1}
+ol.story li.g .sd{background:var(--pink);border-color:var(--pink);color:#fff}
+ol.story li.gy .sd{background:var(--you);border-color:var(--you);color:#fff}
+ol.story b{font-size:17px;display:block;margin-top:2px}
+ol.story p{margin:4px 0 6px;color:var(--ink)}
+ol.story em{font-style:normal;font-size:13.5px;color:var(--mute);display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.quick>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.quick b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--pink);color:#fff;font-weight:800;margin-bottom:8px}
+.quick p{margin:0;font-size:15.5px;line-height:1.5}
+@media(max-width:820px){.quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.quick{grid-template-columns:minmax(0,1fr)}}
+.pform{background:var(--card);border:2px solid var(--pink);border-radius:16px;padding:clamp(16px,3vw,24px);display:flex;flex-direction:column;gap:14px;max-width:820px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-weight:700;font-size:15px}
+.field input,.field textarea,.field select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;font-family:inherit}
+.field textarea{min-height:80px;resize:vertical}
+.field input:focus-visible,.field textarea:focus-visible,.field select:focus-visible,#copy:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:600px){.row2{grid-template-columns:minmax(0,1fr)}}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#copy{font-family:inherit;font-weight:700;font-size:17px;padding:14px 28px;min-height:48px;border:0;border-radius:12px;background:var(--pink);color:#fff;cursor:pointer}
+#copy:hover{filter:brightness(1.08)}
+[role=status]{margin:0;color:var(--ok);font-size:14px;font-weight:600}
+.pview summary{cursor:pointer;font-weight:600;color:var(--pink)}
+.pview pre{margin:10px 0 0;padding:14px;background:var(--bg);border:1px solid var(--line);border-radius:10px;font:13.5px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto}
+.pview mark{background:var(--pinks);color:var(--ink);border-radius:3px;padding:0 2px}
+section p,section li{line-height:1.65}
+footer{padding:28px 0 48px;color:var(--mute);font-size:14px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){
+ .route{grid-template-columns:minmax(0,1fr);gap:14px}
+ .route::before{left:23px;right:auto;top:10px;bottom:10px;width:6px;height:auto;background:linear-gradient(180deg,#7a6a92,var(--pink))}
+ .st{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;text-align:left;align-items:center;padding:0}
+ .dot{margin:0}
+ table{font-size:13.5px}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+ .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}
+ .stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;font-weight:700;color:var(--mute);font-size:12.5px}
+ .stack td:empty{display:none}
+}
+@media(prefers-reduced-motion:no-preference){.st .dot{transition:transform .2s}.st:hover .dot{transform:scale(1.08)}}
+</style><style>
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.dec .card h3{display:flex;align-items:center;gap:8px}
+.dec .card h3 i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.ck{width:100%;border-collapse:collapse}.ck td,.ck th{padding:9px 12px;text-align:left;vertical-align:top;font-size:15px}
+.who-a{background:#E3F6EC;color:#00804A}.who-d{background:var(--yous);color:var(--you)}.who-o{background:#FFEDD5;color:#C2410C}
+.vs td:first-child{color:#B00020}.vs td:last-child{color:#00804A}
+ol.order{counter-reset:o;list-style:none;padding:0;display:grid;gap:10px;max-width:820px}
+ol.order li{counter-increment:o;display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+ol.order li::before{content:counter(o);flex:none;width:30px;height:30px;border-radius:50%;background:var(--pink);color:#fff;font-weight:800;display:grid;place-items:center}
+ol.order li.sol::before{background:var(--you)}
+.qcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.qcols ol{margin:0;padding-left:20px}.qcols li{margin:6px 0}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <h1>Design Review Agent: how designers use it</h1>
+ <p>It reviews a design in detail before you sign off: at <b>Review 1</b> (agree the solution) and <b>Review 3</b> (final approval of the built app). It starts from the problem, checks 46 things with evidence, passes what can be measured, and brings you only the calls that need a designer. You tap your answers, copy one reply, and paste it on the ticket.</p>
+</div></header>
+<nav class="topnav" aria-label="Sections"><div class="links">
+<a href="#how">How it works</a><a href="#start">Start here</a><a href="#who">Who decides</a><a href="#see">How to look at a design</a><a href="#ask">Questions to ask</a><a href="#checks">What it checks</a><a href="#serious">How serious</a><a href="#sign">Reviewing and signing</a><a href="#talk">How it asks you</a><a href="#example">Example</a><a href="#learn">It learns</a></div>
+<button type="button" id="navcopy">Start: copy prompt</button></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<main class="wrap">
+
+<section id="quick"><h2>In 30 seconds</h2><div class="quick">
+ <div><b>1</b><p><strong>You give it</strong> a review: the run folder, or the review ticket and its links.</p></div>
+ <div><b>2</b><p><strong>Six reviewers</strong> check the design in parallel, starting from the problem. About 25 minutes.</p></div>
+ <div><b>3</b><p><strong>You get one page:</strong> the verdict, your decisions, the problems, and all it already checked.</p></div>
+ <div><b>4</b><p><strong>You sign</strong> by pasting one reply on the ticket: Approve, or what to change.</p></div>
+</div></section>
+
+<section id="how"><h2>How it works, step by step</h2>
+ <p class="lead">About 25 to 30 minutes of agent work. You only step in at the end.</p>
+ <ol class="steps">
+  <li><b class="h">Start</b> <span class="tag t-agent">You or Solution to Design</span>
+   <ul class="sub"><li>A designer pastes the start prompt with a link or folder, or Solution to Design starts it on its own before Review 1 or Review 3.</li></ul></li>
+  <li><b class="h">Read the problem first</b> <span class="tag t-agent">Agent</span>
+   <ul class="sub"><li>Before any screen, it writes down the customer, what goes wrong, why, which number should move, and what the customer wants to get done.</li><li>Everything after is judged against this, not against taste.</li></ul></li>
+  <li><b class="h">Six reviewers check at the same time</b> <span class="tag t-agent">Agent</span>
+   <div class="scroll"><table><tr><th>Reviewer</th><th>Asks</th></tr>
+   <tr><td><b>Objective</b></td><td>Does every step help the goal? Is every problem solved? Is it simpler than today?</td></tr>
+   <tr><td><b>Journey</b></td><td>At every screen: will the customer know what to do, see the button, understand it, and see it worked?</td></tr>
+   <tr><td><b>Unusual situations</b></td><td>What if the internet drops, money is late, nobody comes, the customer gives up?</td></tr>
+   <tr><td><b>Words</b></td><td>Plain, in the customer's language, the same word for the same thing, correct Hindi?</td></tr>
+   <tr><td><b>Look</b></td><td>Design-system rules, buttons big enough to tap, readable text, the same thing shown the same way?</td></tr>
+   <tr><td><b>Coverage</b> (Review 3)</td><td>Was everything agreed built, and nothing extra?</td></tr></table></div></li>
+  <li><b class="h">Double-check every problem</b> <span class="tag t-agent">Agent</span>
+   <ul class="sub"><li>A separate checker reopens the proof of each problem, drops false alarms and repeats, and keeps only real ones.</li><li>A code check then refuses the review if any rule is broken (a designer call passed by the agent, a problem without proof, a vague question).</li></ul></li>
+  <li><b class="h">Sort into three piles</b> <span class="tag t-agent">Agent</span>
+   <ul class="sub"><li><b>Passed by the agent:</b> what can be measured ("the button is 45 dp, the rule is 48 dp").</li><li><b>For you:</b> judgement calls: direction, trade-offs, new patterns, look and feel.</li><li><b>For other people:</b> rules another team owns. Never blocks you.</li></ul></li>
+  <li><b class="h">Verdict by rule</b> <span class="tag t-agent">Agent</span>
+   <ul class="sub"><li><b>Blocked</b> (a serious problem), <b>Changes needed</b> (an important one), or <b>Ready to sign</b>.</li></ul></li>
+  <li><b class="h">You get one short message and one page</b> <span class="tag t-you">You</span>
+   <ul class="sub"><li>The verdict, your decisions (A/B/C, the suggestion already picked), the problems, and everything already checked.</li></ul></li>
+  <li><b class="h">You sign in one paste</b> <span class="tag t-own">Designer signs</span>
+   <ul class="sub"><li>Change any pick you disagree with, tap <b>Copy my reply</b>, paste it on the ticket.</li></ul></li>
+  <li><b class="h">It learns</b> <span class="tag t-agent">Agent</span>
+   <ul class="sub"><li>When you disagree, it notes why, and reads that before every review.</li></ul></li>
+ </ol>
+</section>
+
+<section id="start"><h2>Start here: copy the prompt</h2>
+ <p class="lead">Fill these in, click <b>Copy prompt</b>, and paste it into Claude Code as one message.</p>
+ <div class="pform">
+  <div class="field"><label for="rev">1. Which review</label><select id="rev"><option>Review 1</option><option>Review 3</option></select></div>
+  <div class="field"><label for="what">2. What to review: the run folder path, or the review ticket and page links (one per line)</label><textarea id="what" placeholder="~/design-runs/netbox-return, or https://linear.app/... and https://claude.ai/artifact/..."></textarea></div>
+  <div class="field"><label for="name">3. Your name</label><input type="text" id="name" placeholder="The designer signing off"></div>
+  <div class="cta"><button type="button" id="copy">Copy prompt</button><p role="status" id="status"></p></div>
+  <details class="pview"><summary>See the full prompt</summary><pre id="out" tabindex="0"></pre></details>
+ </div>
+ <p class="note">Your entries stay in this browser only. Solution to Design also runs this review on its own before it sends you Review 1 or Review 3.</p>
+</section>
+
+<section id="who"><h2>Who decides what</h2>
+ <p class="lead">The agent passes what can be measured. You decide what needs judgement. The agent never gives the final sign-off.</p>
+ <div class="dec">
+  <div class="card"><h3><i style="background:#00804A"></i>The agent passes</h3><p>Only checks that are a <b>yes or no from evidence</b> (a count, a rule, a screen, a line of text), at least 80% sure, on work it did not make.</p><p class="mute">Every pain answered, no dead ends, tap sizes, words, every case covered, built as agreed.</p></div>
+  <div class="card"><h3><i style="background:#4b2bb3"></i>You decide</h3><p>The <b>direction</b>, <b>trade-offs</b>, <b>new patterns</b>, <b>look and feel</b>, anything it could not tell, a finding the maker disagrees with, and the <b>final sign-off</b>.</p></div>
+  <div class="card"><h3><i style="background:#C2410C"></i>Someone else decides</h3><p>Rules another team owns, clashes with another ticket, missing facts in the problem diagnosis. The agent drafts a note for them. It <b>never blocks</b> your sign-off.</p></div>
+ </div>
+ <div class="scroll"><table><tr><th>App</th><th>Design owners (one yes is enough)</th></tr>
+ <tr><td>Customer app</td><td>Rukmum Vatsalya or Abhishek Garg</td></tr><tr><td>Partner (CSP) and Technician app</td><td>Vikash Singh, Saad Beg or Saurav Keshari</td></tr>
+ <tr><td>iOS and others</td><td>Abhishek Garg or Ashish Agrawal</td></tr><tr><td>Any app</td><td>Ashish Agrawal</td></tr></table></div>
+</section>
+
+<section id="see"><h2>How to look at a problem and its solution</h2>
+ <p class="lead">Problem first, then solution. Do not open the screens first: they pull you into taste.</p>
+ <ol class="order">
+  <li><div><b>The customer.</b> Who are they: language, phone, situation? Picture one real person.</div></li>
+  <li><div><b>The problem.</b> What goes wrong for them today, and what is the evidence?</div></li>
+  <li><div><b>The cause.</b> Why it goes wrong. A cause, not a symptom: "they never see the reminder", not "they recharge late".</div></li>
+  <li><div><b>The goal.</b> Which number moves, from what, to what, by when?</div></li>
+  <li><div><b>The jobs.</b> What they want to get done, how they want to feel, how they want to be seen.</div></li>
+  <li><div><b>Today's journey.</b> Where exactly does it break?</div></li>
+  <li class="sol"><div><b>The new journey.</b> Now open the prototype. For each step: which pain does it remove, which job does it serve?</div></li>
+  <li class="sol"><div><b>The chain.</b> Can you say "the customer does X, so Y happens, so the number moves"? A missing link is the finding.</div></li>
+ </ol>
+ <h3 style="margin-top:28px">Objective, not subjective</h3>
+ <div class="scroll"><table class="vs"><tr><th>Instead of</th><th>Say</th></tr>
+ <tr><td>"I don't like this screen"</td><td>"On screen 4 the customer cannot see the next action, so they will stop."</td></tr>
+ <tr><td>"This feels long"</td><td>"The new journey has 7 taps, today's has 4, and nothing in the problem needs the extra 3."</td></tr>
+ <tr><td>"The copy is weird"</td><td>"'Ticket raised' is a system word; the customer says 'request'. On screens 2 and 5."</td></tr>
+ <tr><td>"Looks off-brand"</td><td>Fine to say, as <b>your call</b> on look and feel, with what feels off and why.</td></tr></table></div>
+ <p class="note">Every comment names <b>what</b>, <b>why it matters</b> for the customer or the goal, and <b>where</b>.</p>
+</section>
+
+<section id="ask"><h2>Questions to ask in the reviews</h2>
+ <div class="qcols">
+  <div class="card"><h3>Review 1 · Agree the solution</h3><ol>
+   <li>Who exactly is the customer, and would they describe the problem this way?</li><li>What is the evidence the problem is real and big enough?</li><li>Is the root cause a cause, or still a symptom?</li><li>Which number moves, by how much, and how will we know?</li><li>Which pain does each step remove? Is any step there for us, not the customer?</li><li>Is there a simpler way to the same result? What did we reject, and why?</li><li>Is it easier than today for the main job? Count it.</li><li>What has to be true for this to work? Is each of those likely?</li><li>What happens when it goes wrong: no internet, money late, nobody comes, the customer gives up?</li><li>Does it reuse what the customer already knows in the app?</li><li>Does it break a rule another team owns, or another ticket?</li><li>Does it feel like Wiom for this moment?</li></ol></div>
+  <div class="card"><h3>Review 3 · Final approval</h3><ol>
+   <li>Is everything we agreed in the build? Show me the screen for each.</li><li>Is every unusual situation built, with what the customer sees?</li><li>Was anything built that nobody agreed?</li><li>What changed since Review 1, and does each change still serve the goal?</li><li>On the real screens, can the customer always see the next action and know it worked?</li><li>Are the words final, plain, consistent, in correct Hindi, with no placeholders?</li><li>Tap sizes, contrast, text cut off, loading and error states: all right?</li><li>Is the hand-over complete, and do linked tickets agree?</li><li>Is the visual quality right?</li></ol></div>
+ </div>
+</section>
+
+<section id="checks"><h2>What it checks</h2>
+ <p class="lead">Each check is a yes or no with evidence. Never a score out of 5.</p>
+ <h3>Review 1 · Agree the solution (28 checks)</h3><div class="scroll"><table class="ck"><tr><th>Check</th><th>The question it answers</th><th>Who decides</th></tr><tr><td><b>R1-P1</b></td><td>Is the problem written as the <b>customer's</b> problem, with evidence (a number, a quote, a ticket count)?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-P2</b></td><td>Is there <b>one goal with a number</b>: today's value, the target, and by when?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-P3</b></td><td>Is the <b>customer</b> named: who they are, their language, their phone, their situation?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-P4</b></td><td>Are the <b>jobs to be done</b> there: what they want to get done (functional), how they want to feel (emotional), how they want to be seen (social)?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-P5</b></td><td>Is the <b>root cause</b> stated, and does the brief say which part of the solution answers it?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-S1</b></td><td>Does <b>every step</b> of the new journey serve the goal or a job to be done?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-S2</b></td><td>Is <b>every pain</b> in today's journey and the root cause answered by some step?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-S3</b></td><td>Is there a <b>logical chain</b> from the solution to the number moving? "Customer does X, so Y happens, so the number moves."</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-S4</b></td><td>Is the new journey <b>no harder</b> than today for the main job (steps, taps, screens, things to read, waits)?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-S5</b></td><td>Is the <b>direction</b> the right one among the options?</td><td><span class="tag who-d">Designer</span></td></tr><tr><td><b>R1-S6</b></td><td>Are the <b>trade-offs</b> acceptable (customer effort against business need, speed against completeness)?</td><td><span class="tag who-d">Designer</span></td></tr><tr><td><b>R1-J1</b></td><td>Will the customer <b>know what to do</b> here?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-J2</b></td><td>Will they <b>see the action</b>?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-J3</b></td><td>Will they <b>connect the action with their goal</b>?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-J4</b></td><td>After acting, will they <b>see that it worked</b> and what happens next?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-J5</b></td><td>Is there <b>no dead end</b>: every screen and state has a way forward or a way out?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-J6</b></td><td>Does each journey <b>start from a place the customer already goes</b> in today's app, or is the new door drawn?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-U1</b></td><td>Are the <b>standard unusual situations</b> considered? See the list below. Each must be covered, or out with a reason.</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-U2</b></td><td>In each unusual situation, is the customer told <b>what happened and what to do next</b>?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-W1</b></td><td>Are the words <b>plain, in the customer's language</b>, with <b>one term for one thing</b>?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-W2</b></td><td>Do the messages follow the <b>message rules</b>: at most 3 messages for one event, WhatsApp and push sent at every event, the order agreed?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-D1</b></td><td>Is every <b>open decision</b> asked as a clear choice: options, a suggestion, and why?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-D2</b></td><td>Which option for each decision?</td><td><span class="tag who-d">Designer</span></td></tr><tr><td><b>R1-D3</b></td><td>Does every <b>risk</b> have an owner and a fallback?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-D4</b></td><td>Does the solution <b>break a rule another team owns</b>, or clash with another ticket?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-G1</b></td><td>Does it <b>reuse the app's existing patterns and components</b>, and is every new pattern flagged?</td><td><span class="tag who-a">Agent</span> <span class="tag who-d">Designer</span></td></tr><tr><td><b>R1-G2</b></td><td>Is the <b>right container</b> used (full screen, dialog, bottom sheet, toast) for each moment?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R1-T1</b></td><td>Does it <b>feel like Wiom</b>: tone, warmth, trust, the right weight for the moment?</td><td><span class="tag who-d">Designer</span></td></tr></table></div>
+ <h3 style="margin-top:28px">Review 3 · Final approval (18 checks)</h3><div class="scroll"><table class="ck"><tr><th>Check</th><th>The question it answers</th><th>Who decides</th></tr><tr><td><b>R3-C1</b></td><td>Is <b>every agreed item</b> from Review 1 (and every later sign-off) in the built app?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-C2</b></td><td>Is <b>every unusual situation</b> designed and built, each with its screen?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-C3</b></td><td>Is <b>nothing extra</b> built that nobody agreed?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-C4</b></td><td>Is every <b>change since Review 1</b> listed with why, and does it still serve the goal?</td><td><span class="tag who-a">Agent</span> <span class="tag who-d">Designer</span></td></tr><tr><td><b>R3-C5</b></td><td>Is every problem <b>left open at Review 1</b> now fixed, or accepted by the designer in writing?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-V1</b></td><td>Does every screen use the <b>design system</b> (colours, type, spacing, components), with no one-off styles?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-V2</b></td><td>Is every <b>tap target at least 48 dp</b>?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-V3</b></td><td>Is text <b>readable</b>: contrast at least 4.5 to 1, nothing cut off or overlapping, in Hindi and English?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-V4</b></td><td>Is the <b>same thing shown the same way</b> everywhere (same pattern, same words, same position)?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-V5</b></td><td>Are <b>loading, empty and error</b> states there for every screen that loads data?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-J1</b></td><td>Do the <b>main journeys</b> pass the four walkthrough questions on the real screens?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-J2</b></td><td>Do <b>Back, leaving midway and coming back</b> work sensibly on every screen?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-W1</b></td><td>Are the <b>final words</b> plain, consistent, with no placeholders or raw codes, and correct Hindi?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-W2</b></td><td>Do the <b>messages</b> (chat, push, WhatsApp) follow the message rules?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-H1</b></td><td>Is the <b>hand-over complete</b>: prototype for everyone, tech page, markdown, real-app prototype, linked-ticket list?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-H2</b></td><td>Are <b>linked tickets aligned</b> (no other ticket says something different)?</td><td><span class="tag who-a">Agent</span></td></tr><tr><td><b>R3-T1</b></td><td>Is the <b>visual quality</b> right: hierarchy, spacing rhythm, polish, the feel?</td><td><span class="tag who-d">Designer</span></td></tr><tr><td><b>R3-T2</b></td><td><b>Final sign-off.</b></td><td><span class="tag who-d">Designer</span></td></tr></table></div>
+</section>
+
+<section id="serious"><h2>How serious is a problem</h2>
+ <div class="scroll"><table><tr><th>Severity</th><th>Means</th><th>Sign-off</th></tr>
+ <tr><td><span class="tag" style="background:#FDE7EA;color:#B00020">Blocker</span></td><td>The goal fails, a customer is stuck or loses money or data, or an agreed item is missing</td><td>Not until fixed</td></tr>
+ <tr><td><span class="tag" style="background:#FFEDD5;color:#C2410C">High</span></td><td>Many customers struggle, or a rule is broken</td><td>Fix first, or you accept it</td></tr>
+ <tr><td><span class="tag" style="background:#FEF6D8;color:#8A6D00">Medium</span></td><td>Some customers struggle, or it is inconsistent</td><td>Can sign; listed for a follow-up</td></tr>
+ <tr><td><span class="tag" style="background:#F1EEF5;color:#5C5470">Nit</span></td><td>Small polish</td><td>Optional</td></tr></table></div>
+ <p class="note">Severity comes from how many customers meet it, how badly it hurts, and whether it keeps happening. The verdict follows by rule: an open Blocker means <b>Blocked</b>, an open High means <b>Changes needed</b>, otherwise <b>Ready to sign</b>.</p>
+</section>
+
+<section id="sign"><h2>Reviewing and signing</h2>
+ <ol class="steps">
+  <li><b class="h">Open the review page</b><ul class="sub"><li><b>Summary:</b> the customer, the problem, the goal, the verdict and the counts.</li><li><b>Your decisions:</b> only the calls a designer must make, each A/B/C with a suggestion (already picked for you).</li><li><b>Problems found:</b> each with how serious, where, the evidence and one suggestion.</li><li><b>Checked by the agent:</b> everything it passed, with evidence, so you do not redo it.</li><li><b>For other people:</b> items for the PM or other teams. They never block you.</li></ul></li>
+  <li><b class="h">Decide</b><ul class="sub"><li>Change any pick you disagree with. Add a change note if you want one.</li></ul></li>
+  <li><b class="h">Sign</b><ul class="sub"><li>Tap <b>Copy my reply</b> and paste it on the review ticket: <b>Approve</b>, <b>Approve after the High items are fixed</b>, or <b>Changes needed</b>, with your picks.</li><li>The agent records your words as the sign-off. A button pressed on a page is never a sign-off.</li></ul></li>
+  <li><b class="h">If the design changes after you sign</b><ul class="sub"><li>Your sign-off does not cover the change. The agent re-reviews only what changed and asks you about only that.</li></ul></li>
+ </ol>
+</section>
+
+<section id="talk"><h2>How it asks you</h2>
+ <p class="lead">A hard rule: every question is numbered, with options compared on the same four points, one suggested, and why. Messages are short; detail stays on the page.</p>
+ <div class="msg"><p><b>Where we are:</b> Review 1 review done for Net-box return.<br><b>Running now:</b> nothing.<br><b>You need to:</b> answer Q1 below, or open the review page.<br><b>Next:</b> I draft the ticket comment.</p>
+ <p><b>Verdict:</b> Changes needed. 1 High, 2 Medium; 24 checks passed.</p>
+ <p><b>Q1 · Where should the "Return box" button sit on the pickup screen?</b></p>
+ <div class="scroll"><table><tr><th></th><th>A. Sticky bottom bar (suggested)</th><th>B. In the card, as today</th></tr>
+ <tr><td>Goal</td><td>Always visible, more returns started</td><td>Easy to miss below the fold</td></tr>
+ <tr><td>Customer effort</td><td>One tap, no scrolling</td><td>Scroll first</td></tr>
+ <tr><td>Risk</td><td>Covers a little content</td><td>Customers call support instead</td></tr>
+ <tr><td>Team effort</td><td>Small change</td><td>None</td></tr></table></div>
+ <p><b>Why:</b> the main action must be visible without scrolling, and the bar is an existing pattern.</p></div>
+ <p class="note">You can always reply: <b>"accept all suggestions"</b>, <b>"Q1 B"</b>, <b>"approve"</b>, <b>"change: ..."</b>, <b>"what's happening?"</b>.</p>
+</section>
+
+<section id="example"><h2>Example: Test 1, Net-box return (PLA-284)</h2>
+ <p class="lead">The agent was run on a real, finished task. People had already signed it off, so we know what they caught, and when.</p>
+ <div class="grid2">
+  <div class="card"><h3>Review 1 · Agree the solution</h3>
+   <p><b>Verdict:</b> <span class="tag" style="background:#E3F6EC;color:#00804A">Ready to sign</span>, with 5 decisions for the designer.</p>
+   <ul class="check"><li>The return code at the door answers the main pain: both sides now confirm the pickup.</li><li>8 Medium design fixes, for example missing offline cases, and "इंजीनियर" and "टेक्नीशियन" used for the same person.</li><li>For the PM, not blocking: the goal has no target or date, and a partner can delay entering the code to avoid the carry fee.</li><li>It flagged the clash with the account-deletion ticket (IOS-41), which people found only at the very end.</li></ul>
+   <p><a href="https://claude.ai/artifact/AQXup9NTZqD5B8TUyD1ej6">Open the Review 1 review page</a></p></div>
+  <div class="card"><h3>Review 3 · Final approval</h3>
+   <p><b>Verdict:</b> <span class="tag" style="background:#FFEDD5;color:#C2410C">Changes needed</span>: 2 High, both small fixes.</p>
+   <ul class="check"><li>Everything agreed was built, and nothing extra.</li><li>High: customers whose only internet is the box are never told to keep mobile data on, so the code may not reach them at the door.</li><li>High: in chat, the main button ("इंजीनियर को कॉल करें", "OTP दे दिया") is 45 dp, under the 48 dp minimum. Measured on 280 screens.</li><li>5 problems from Review 1 are fixed, 5 designer questions were never answered, and the locked-code message points to the wrong button.</li></ul>
+   <p><a href="https://claude.ai/artifact/2BEEA5BBxgP7Mt349g24sU">Open the Review 3 review page</a></p></div>
+ </div>
+ <h3 style="margin-top:20px">What the test changed in the agent</h3>
+ <ul class="check" style="max-width:820px"><li>Items for other people no longer change your verdict (Review 1 first read "Changes needed" only because of two PM items).</li><li>A new Review 3 check: every problem left open at Review 1 is fixed or accepted in writing.</li><li>It always reviews the latest version, and shows problems fixed later as fixed instead of hiding them.</li><li>It opens every screen of the main journeys by eye.</li><li>The sign-off question is written last, once every problem is known.</li></ul>
+ <p class="note">Time: about 26 minutes per review, with no person involved until the message.</p>
+</section>
+
+<section id="learn"><h2>It learns from you</h2>
+ <p class="lead">When you disagree with it (a check it passed, a problem it raised, a severity), it writes one line to its calibration log and reads that at every review. Over time it judges the way the design team does.</p>
+ <p class="note">Built from proven practice: Nielsen Norman Group design critiques and severity ratings, the cognitive walkthrough, independent AI judges with a verification pass, and code-review rules where an approval is cleared when the work changes.</p>
+</section>
+</main>
+<footer><div class="wrap">Design Review Agent v1.1 · github.com/abhishekgarg-wiom/design-review-agent · owner: Abhishek Garg</div></footer>
+<script type="text/plain" id="tpl">Run a design review with the Design Review Agent.
+
+Review: {{REV}}
+What to review: {{WHAT}}
+Reviewer (designer): {{NAME}}
+
+How to run it:
+1. Get the agent: the repo https://github.com/abhishekgarg-wiom/design-review-agent. If this machine has a clone, pull it; otherwise clone it beside this working folder. Use it as it is.
+2. Follow its skills/design-review/SKILL.md exactly, step by step. Read HOW_IT_WORKS.md first.
+3. HARD RULE: whenever you need anything from me (an answer, a choice, a file, access or help), ask a clear question with your recommendation. Every question is numbered, with options A/B/C compared on goal, customer effort, risk and team effort, one marked suggested, and a Why line. Never ask an open or vague question, and never stop without telling me exactly what you need.
+4. Keep every message crisp and concise: lead with what I need to do, use short lines, and put detail on the review page, so I am never overwhelmed.
+5. Never post on Linear or Slack, or message anyone yourself: draft it, and post only when I say "post it".
+6. At the end give me: the verdict, the review page link, and my decisions.</script>
+<script>
+{
+ const PARTS=document.getElementById('tpl').textContent.split(/\{\{(REV|WHAT|NAME)\}\}/);
+ const out=document.getElementById('out'),btn=document.getElementById('copy'),status=document.getElementById('status');
+ const SLOT={REV:{el:document.getElementById('rev'),key:'dr-rev',empty:'Review 1'},WHAT:{el:document.getElementById('what'),key:'dr-what',empty:'<run folder path, or the review ticket and page links>'},NAME:{el:document.getElementById('name'),key:'dr-name',empty:'<your name>'}};
+ const value=n=>{const v=SLOT[n].el.value.trim();return v?(n==='WHAT'?v.split('\n').map(x=>x.trim()).filter(Boolean).join('; '):v):SLOT[n].empty};
+ const text=()=>PARTS.map((p,i)=>i%2?value(p):p).join('');
+ const render=()=>out.replaceChildren(...PARTS.map((p,i)=>{if(i%2===0)return document.createTextNode(p);const m=document.createElement('mark');m.textContent=value(p);return m}));
+ const say=m=>{status.textContent=m};
+ Object.keys(SLOT).forEach(n=>{const s=SLOT[n];try{const v=localStorage.getItem(s.key);if(v)s.el.value=v}catch(e){}
+  s.el.addEventListener(s.el.tagName==='SELECT'?'change':'input',()=>{render();say('');try{localStorage.setItem(s.key,s.el.value)}catch(e){}})});
+ const sel=()=>{const r=document.createRange();r.selectNodeContents(out);const g=getSelection();g.removeAllRanges();g.addRange(r)};
+ btn.addEventListener('click',()=>{try{navigator.clipboard.writeText(text()).then(()=>{btn.textContent='Copied';say(SLOT.WHAT.el.value.trim()?'Copied. Paste it into Claude Code.':'Copied. Add what to review before you send it.');setTimeout(()=>btn.textContent='Copy prompt',2000)},()=>{sel();say('Selected. Press Cmd+C or Ctrl+C.')})}catch(e){sel()}});
+ const toast=document.getElementById('toast');let tt;const pop=m=>{toast.textContent=m;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2600)};
+ const nav=document.getElementById('navcopy');
+ nav.addEventListener('click',()=>{if(!SLOT.WHAT.el.value.trim()){document.getElementById('start').scrollIntoView({behavior:'smooth'});setTimeout(()=>SLOT.WHAT.el.focus({preventScroll:true}),400);pop('Add what to review first, then copy.');return}
+  navigator.clipboard.writeText(text()).then(()=>{nav.textContent='Copied';pop('Prompt copied. Paste it into Claude Code.');setTimeout(()=>nav.textContent='Start: copy prompt',2000)},()=>pop('Use the Copy prompt button below.'))});
+ render();
+}
+</script>
+</body></html>

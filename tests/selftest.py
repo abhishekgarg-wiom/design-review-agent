@@ -30,10 +30,15 @@ bad = {
  "check missing": lambda r: r["checks"].pop(),
  "em dash in summary": lambda r: r.update(summary="Ready — sign."),
  "code word in finding": lambda r: r["findings"][0].update(what="DD-11 is wrong"),
+ "fixed without fixed_by": lambda r: r["findings"][0].update(status="fixed"),
+ "questions not numbered in order": lambda r: r["questions"][0].update(id="Q9"),
 }
 ok = drcheck.validate(good())
 assert not ok, ok
 print("good review: accepted")
+r = good(); r["findings"][0].update(severity="high", decider="other", owner="PM")
+assert drcheck.verdict_for(r["findings"]) == "ready_to_sign", "an item for other people must not block"
+print("items for other people do not block: ok")
 failed = 0
 for name, mut in bad.items():
     r = good(); mut(r); errs = drcheck.validate(r)

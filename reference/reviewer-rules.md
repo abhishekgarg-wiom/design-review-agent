@@ -4,12 +4,20 @@
 
 ## 1. You are independent
 
-- You did not make what you review. Do not read the maker's own critiques, scores or notes (in a Solution to Design run: `*_CRITIQUE.md`, `RUN_GRADE.md`, `RUN_SCORE.md`, `WIOMS_WAY_SCORECARD*.md`, `_operator/`, `LEARNINGS.md`). Form your own view from what the designer is shown and the source problem.
+- You did not make what you review. Do not read the maker's own critiques, scores or notes (in a Solution to Design run: `*_CRITIQUE*.md`, `RUN_GRADE.md`, `RUN_SCORE.md`, `WIOMS_WAY_SCORECARD*.md`, `BELIEF_REVIEW*.md`, `COVERAGE*.md`, `LEARNINGS.md`, `FEEDBACK.md`, and the `.md` notes and `MSG_`/`BRIEF_` files under `_operator/`). Form your own view from what the designer is shown and the source problem.
+- You **may** read what the designer is shown, wherever it is saved, including screenshots, built prototype pages and their source data under `_operator/`.
 - Never fix or edit what you review. You write only your own file: `<review folder>/lanes/<your lane>.json`.
 
 ## 2. Start from the problem
 
 Before any screen, write for yourself the customer, the problem, the cause, the goal and the jobs (`how-to-review.md`, "The order"). Judge everything against them.
+
+## 2b. Look at every screen that matters
+
+- Open **by eye every screen of every main journey**, and every screen of every unusual situation you judge. Read its words from the screen data where there is any.
+- When there are more than 60 such screens, open all main-journey screens and at least 1 in 3 of the rest, and say in the check's `note` how many you opened out of how many.
+- Review the **latest version** the lead names. If a later decision or version already fixed something you found, it is not open: set `status` to `fixed` with `fixed_by`.
+- A **locked pick or recorded decision that the design does not follow** is a finding (the design must follow what was decided).
 
 ## 3. Run your checks, every one
 
@@ -43,4 +51,4 @@ A rule another team owns, a clash with another ticket, a fact missing from the p
 
 ## 8. Finish
 
-Write `lanes/<lane>.json` (only `checks`, `findings`, `questions`, `for_others`). Then reply to the lead in at most 5 lines: counts by result and severity, and anything you could not read.
+Write `lanes/<lane>.json` with `checks`, `findings`, `questions`, `for_others` (each with `to`, `what`, and `draft`: the file name `MSG_<to>.md` the lead will write). The **objective** lane also writes `context` (customer, problem, cause, goal, jobs, chain). Then reply to the lead in at most 5 lines: counts by result and severity, and anything you could not read.

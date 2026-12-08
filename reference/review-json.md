@@ -49,7 +49,9 @@ Each reviewer writes `lanes/<lane>.json` with the same shape (only its own check
       "decider": "agent",              // agent | designer | other
       "owner": "",                     // for decider "other": who (PM, payments team, Ashish ...)
       "suggestion": "...",
-      "status": "open"                 // open | fixed | accepted (designer accepted it as is) | dropped
+      "status": "open",                // open | fixed | accepted (designer accepted it as is) | dropped
+      "fixed_by": "",                  // when fixed: the later version or decision, with its date
+      "dropped_why": ""                // when dropped: why (no evidence, same as F2, a recorded choice ...)
     }
   ],
 
@@ -65,6 +67,7 @@ Each reviewer writes `lanes/<lane>.json` with the same shape (only its own check
       "suggested": "A",
       "why": "One sentence.",
       "for": "designer",               // designer | other
+      "in_first_message": true,        // at most 5 questions go in the first message; the rest stay on the page
       "answer": ""                     // filled when answered: "A by Rukmum, 2026-12-08 15:02"
     }
   ],
@@ -82,5 +85,6 @@ Rules the checker enforces:
 - every `fail` raises at least one finding; every finding has `what`, `why`, `evidence`, `severity`, `sure` and a known check;
 - open findings with `sure` below 80 are not allowed (drop it, or turn it into a question);
 - every question has 2 or 3 options, each with all four points, a `suggested` that is one of them, and a `why`;
-- the verdict follows `finding-format.md`: an open blocker means `blocked`; else an open high means `changes_needed`; else `ready_to_sign`;
+- the verdict follows `finding-format.md`: an open blocker means `blocked`; else an open high means `changes_needed`; else `ready_to_sign`. Findings for other people (`decider: "other"`) never count toward the verdict;
+- a `fixed` finding says `fixed_by`; a `dropped` one says `dropped_why`; questions are numbered Q1, Q2 ... in order;
 - no em dashes, no system codes in `summary`, and plain words in `what` and `why`.

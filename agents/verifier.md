@@ -16,17 +16,18 @@ You did not write any of the findings. Your job is to make sure a designer never
 ## For every open finding
 
 1. **Open the evidence** (the screen, the file section, the exact words). Does it show what the finding says? If not: set `status` to `dropped`, and add `"dropped_why"`.
-2. **Is it a recorded choice?** Search the decisions and sign-offs (in Solution to Design: `MISSION_NOTEBOOK.md` ruling, decision and sign-off lines). If the person already chose this with their words: drop it, or, if it clearly hurts the goal, keep it as a question to the designer quoting the record.
-3. **Customer effect named?** If the finding has no effect on a customer or the goal, drop it, or move it under a designer check as a note.
-4. **Duplicates:** the same problem from two reviewers, or on many screens: keep one, list every place in `where`, mark the others `dropped` with `"dropped_why": "same as F<n>"`.
-5. **Severity:** re-apply the rule (how many, how bad, how often). Change it if wrong, with `"severity_why"`.
-6. **Sure:** set your own `sure`. Under 80: drop it, or turn it into a question if it could matter.
+2. **Already fixed?** If a later version or a later decision fixed it, set `status` to `fixed` and `fixed_by` (the version, or the decision with its date). Never drop a real finding just because it was fixed later: the designer should see it was caught.
+3. **Is it a recorded choice?** Search the decisions and sign-offs (in Solution to Design: `MISSION_NOTEBOOK.md` ruling, decision and sign-off lines). If the person already chose this with their words: drop it, or, if it clearly hurts the goal, keep it as a question to the designer quoting the record.
+4. **Customer effect named?** If the finding has no effect on a customer or the goal, drop it, or move it under a designer check as a note.
+5. **Duplicates:** the same problem from two reviewers, or on many screens: keep one, list every place in `where`, mark the others `dropped` with `"dropped_why": "same as F<n>"`.
+6. **Severity:** re-apply the rule (how many, how bad, how often). Change it if wrong, with `"severity_why"`.
+7. **Sure:** set your own `sure`. Under 80: drop it, or turn it into a question if it could matter.
 
 ## Then check the whole review
 
 - No `designer` check is `pass` without the designer's answer.
 - Every `fail` check still has an open finding; if all its findings were dropped, set the check to `pass` (agent checks) with evidence, or `for_designer`.
-- At most 5 questions are marked for the first message: the ones that change the most. Order `questions` by importance.
+- Order `questions` by importance and set `in_first_message: true` on at most 5: the ones that change the most. The lead renumbers them after you (`drcheck.py tidy`).
 - Recompute nothing by hand: run `python3 checks/drcheck.py review <review folder>/review.json` after the lead writes the summary.
 
 ## Output

@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.1 · 2026-12-08 (after test 1, PLA-284 Net-box return)
+
+Test 1 ran the agent on the real Review 1 and Review 3 of PLA-284. It flagged the clash with the account-deletion ticket at Review 1 (people found it only at the end), and found new issues (no goal target, a partner can delay the code, no "keep mobile data on" warning, 45 dp chat buttons). Fixes from what the test showed:
+- Items for other people never change the designer's verdict (Review 1 had read "Changes needed" only because of two PM items).
+- New check R3-C5: every problem left open at Review 1 is fixed, or accepted in writing (46 checks).
+- Always review the latest version; findings fixed by a later version are shown as fixed (with what fixed them), not dropped.
+- `drcheck.py tidy` renumbers questions after the verifier and marks at most 5 for the first message.
+- `drcheck.py message --chat | --ticket | --note`: ticket comments and notes for others are checked without the chat status lines.
+- The lead writes the Review 3 sign-off question after the merge (the coverage reviewer could not see other reviewers' problems).
+- Reviewers open every main-journey screen by eye; above 60 screens, at least 1 in 3 of the rest, and say how many.
+- Clear list of the maker's files reviewers must not read; screenshots and prototype pages are allowed wherever saved.
+- A note whose owner is the designer becomes a question for them.
+- The review page counts other people's items separately.
+- Time: about 25 to 30 minutes.
+
 ## v1.0 · 2026-12-08
 
 First version.
