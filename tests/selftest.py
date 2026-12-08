@@ -25,7 +25,7 @@ def good():
          "visual": {"kind": "screen", "shots": [{"screen": "hf3-chat", "mark": {"text": "Call engineer"}, "label": "45 dp, needs 48"}]}}
     for c in cs:
         if c["id"] == "R3-V2": c["result"] = "fail"; c["findings"] = ["F1"]
-    return {"screens": [SCR], "review": "R3", "title": "Test", "app": "customer app", "version": "v1", "sources": [], "context": {"customer": "c", "problem": "p", "goal": "g", "in_short": "A short line.", "solution": "What we build.", "jobs": {"functional": "Get the refund."}, "chain_steps": [{"step": "One"}, {"step": "Two", "weak": "May fail"}, {"step": "Goal moves"}], "numbers": [{"value": "64%", "label": "fail today"}]},
+    return {"screens": [SCR], "review": "R3", "title": "Test", "app": "customer app", "version": "v1", "sources": [], "context": {"customer": "c", "problem": "p", "goal": "g", "in_short": "A short line.", "solution": "What we build.", "jobs": {"functional": "Get the refund."}, "chain_steps": [{"step": "One"}, {"step": "Two", "weak": "May fail"}, {"step": "Goal moves"}], "numbers": [{"value": "64%", "label": "fail today"}], "terms": [{"term": "dp", "means": "Android size unit"}, {"term": "Return code", "means": "Code the customer reads out"}, {"term": "Carry fee", "means": "Fee for a late pickup"}]},
             "works": [{"what": "The code reaches all three channels", "evidence": "hf3-chat"}], "diagnosis": {"status": "attached", "name": "Brief", "where": "ticket"}, "checks": cs, "findings": [f], "questions": qs, "for_others": [], "verdict": "ready_to_sign", "summary": "Ready to sign, one medium problem."}
 
 bad = {
@@ -44,6 +44,12 @@ bad = {
  "picture of a screen that does not exist": lambda r: r["findings"][0]["visual"]["shots"][0].update(screen="nope"),
  "box on words not on the screen": lambda r: r["findings"][0]["visual"]["shots"][0].update(mark={"text": "Pay now"}),
  "flow without the broken step": lambda r: r["findings"][0].update(visual={"kind": "flow", "flow": [{"screen": "hf2-chat"}, {"screen": "hf3-chat"}, {"screen": "cc12"}]}),
+ "no word list": lambda r: r["context"].pop("terms"),
+ "insider word not explained": lambda r: r["context"].update(terms=[t for t in r["context"]["terms"] if t["term"] != "dp"] + [{"term": "x", "means": "y"}]),
+ "question too long": lambda r: r["questions"][0].update(text=" ".join(["word"] * 30) + "?"),
+ "file name in a question": lambda r: r["questions"][0].update(text="Per REVIEW3_DETAILS line 54, which?"),
+ "option label too long": lambda r: r["questions"][0]["options"][0].update(label=" ".join(["word"] * 14)),
+ "summary count differs from the page": lambda r: (r["findings"].append(dict(r["findings"][0], id="F9", decider="other", owner="PM")), r.update(summary="Ready. 3 items are for the PM and do not block you.")),
  "no project overview": lambda r: r["context"].pop("in_short"),
  "solution not written as steps": lambda r: r["context"].update(chain_steps=[{"step": "One"}]),
  "problem not linked to the project": lambda r: r["findings"][0].pop("affects"),

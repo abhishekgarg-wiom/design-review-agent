@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.6 · 2026-12-08 · Easy to grab
+
+The designer found parts of the Review 1 page hard to follow: long questions full of history, insider words, long cards, file names.
+- **Words used in this review:** a short list on The project (for example carry fee, handshake partner, lapsed customer, OTP), and the same words dotted-underlined across the page, once per card: point at or tap one to see its meaning. The checker refuses a review that uses such a word without explaining it.
+- **Shorter questions:** one question, at most 28 words, no file names, lines or times; the history moves to a folded "How we got here". Option labels at most 12 words, table cells at most 18, Why at most 30. "About: R1-S5 ..." became "This settles: ...", without the code.
+- **Shorter overview:** customer, problem, cause and goal at most 45 words each; the diagnosis banner names the document plainly, not its file name; "What works" no longer shows file paths (on hover only).
+- **Summary:** at most 50 words, and its count of items for others must match the page (Review 1 said 3 while the page showed 5).
+- Test 1 pages rewritten to these rules; self-test covers each rule.
+
 ## v1.5 · 2026-12-08 · The designer's call on each problem
 
 The designer could answer questions on the page, but had nowhere to say "I won't fix this, and why" about a problem.

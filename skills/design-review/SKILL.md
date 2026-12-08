@@ -104,7 +104,7 @@ Every check belongs to exactly one lane. While they run, tell the person in one 
 5. **A note whose owner is the designer** (they own the other ticket too): turn it into a question for them instead of a separate note.
 5b. **Confirm the serious ones (verifier step 6b):** for every open High or Blocker, launch two more independent confirm subagents (one on a different model where possible), give each only the evidence and the claim, and record `confirms` (for example "3/3").
 5c. **What works:** write `works` in `review.json`: 1 to 3 things the design does well, each with evidence (a passed check, a screen). Designers trust a review that sees the good too.
-6. Write `summary` in `review.json`: 2 to 4 plain sentences, **at most 80 words**: the verdict and the main reason, and what the designer must decide. Items for other people never change the verdict; mention them in one clause.
+6. Write `summary` in `review.json`: 2 to 4 plain sentences, **at most 50 words**: the verdict and the main reason, and what the designer must decide. Items for other people never change the verdict; mention them in one clause, with the same count the page shows. Then read the page as a designer new to the project: any word they would stop at goes in `context.terms`.
 7. `python3 checks/drcheck.py review <review folder>/review.json` must print PASS. Fix and re-run until it does. Never show a person a review that fails it.
 
 ## Step 5 · The review page and the messages

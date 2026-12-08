@@ -83,6 +83,64 @@ def plain_problems(text, where):
     return errs
 
 
+# Words a designer new to the project may not know: each one used on the page must be in context.terms
+INSIDER = [r"\bOTP\b", r"\bdp\b", r"\bguardrails?\b", r"\blapsed\b", r"\bhandshake\b", r"\bcarry fee\b",
+           r"\bcatalogue\b", r"\bpersona\b", r"\bpro-rata\b", r"\bdevice-only\b", r"\bmoney customers?\b", r"\bphoto route\b"]
+# Where things came from (files, lines, times) belong in background or evidence, not in the question itself
+SOURCE_REF = re.compile(r"\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\b\w+\.(md|json|html)\b|\bline \d+|\b\d{1,2}:\d{2}\b|accepted all suggestions")
+Q_LIMITS = {"text": 28, "why": 30, "background": 45}
+
+
+def check_readable(r):
+    """A designer should grab each part in one read: short questions, short options, every insider word explained."""
+    errs = []
+    ctx = r.get("context") or {}
+    terms = ctx.get("terms") or []
+    if not 3 <= len(terms) <= 12:
+        errs.append(f"context.terms has {len(terms)} entries; list 3 to 12 words a newcomer may not know, each with what it means")
+    known = " ".join(str(t.get("term", "")) for t in terms)
+    for t in terms:
+        if not str(t.get("term", "")).strip() or not str(t.get("means", "")).strip():
+            errs.append("context.terms: each needs term and means")
+        elif words(t["means"]) > 15:
+            errs.append(f"context.terms '{t['term']}': means is {words(t['means'])} words; at most 15")
+    for k in ("customer", "problem", "cause", "goal"):
+        if words(ctx.get(k)) > 45:
+            errs.append(f"context.{k} is {words(ctx.get(k))} words; at most 45 (numbers go in context.numbers)")
+    d = r.get("diagnosis") or {}
+    if words(d.get("where")) > 15 or re.search(r"\.(html|md|pdf)\b|_", str(d.get("name", ""))):
+        errs.append("diagnosis: give name as a plain title (no file name) and where in at most 15 words")
+    n_other = sum(1 for f in r.get("findings", []) if f.get("status", "open") == "open" and f.get("decider") == "other")
+    m = re.search(r"\b(\d+) (items?|problems?)[^.]*(PM|others|other people|not block)", r.get("summary", ""))
+    if m and int(m.group(1)) != n_other:
+        errs.append(f"summary says {m.group(1)} items for others, but {n_other} open problems are for other people; the page counts must match")
+    if words(r.get("summary")) > 50:
+        errs.append(f"summary is {words(r.get('summary'))} words; at most 50: the verdict, the one or two things that matter, what is not yours")
+    for q in r.get("questions", []):
+        qid = q.get("id", "?")
+        for k, lim in Q_LIMITS.items():
+            if words(q.get(k)) > lim:
+                errs.append(f"question {qid}: {k} is {words(q.get(k))} words; at most {lim} (history goes in background)")
+        if str(q.get("text", "")).count("?") != 1:
+            errs.append(f"question {qid}: ask one thing (one question mark)")
+        if SOURCE_REF.search(str(q.get("text", ""))):
+            errs.append(f"question {qid}: file names, line numbers or times are in the question; move them to background")
+        for o in q.get("options", []):
+            if words(o.get("label")) > 12:
+                errs.append(f"question {qid} option {o.get('key')}: label is {words(o.get('label'))} words; at most 12")
+            for p in POINTS:
+                if words(o.get(p)) > 18:
+                    errs.append(f"question {qid} option {o.get('key')}: {p} is {words(o.get(p))} words; at most 18")
+    seen = " ".join([r.get("summary", ""), ctx.get("in_short", ""), ctx.get("solution", "")]
+                    + [f"{f.get('what','')} {f.get('why','')} {f.get('suggestion','')}" for f in r.get("findings", []) if f.get("status", "open") == "open"]
+                    + [q.get("text", "") + " " + " ".join(str(o.get(p, "")) for o in q.get("options", []) for p in POINTS + ["label"]) for q in r.get("questions", [])])
+    for pat in INSIDER:
+        m = re.search(pat, seen, re.I)
+        if m and not re.search(pat, known, re.I):
+            errs.append(f"'{m.group(0)}' is used but not explained: add it to context.terms")
+    return errs
+
+
 VISUAL_AREAS = re.compile(r"^R[13]-(J|G|U|W|V|C)\d|^R1-S4$")
 WORD_LIMITS = {"what": 20, "why": 20, "suggestion": 15}
 
@@ -341,8 +399,7 @@ def validate(r):
     if r["verdict"] != want:
         errs.append(f"verdict is {r['verdict']} but the open findings make it {want}")
     errs += plain_problems(r.get("summary", ""), "summary")
-    if len(r.get("summary", "").split()) > 80:
-        errs.append("summary is over 80 words; keep it short")
+    errs += check_readable(r)
     return errs
 
 

@@ -30,6 +30,8 @@ Each reviewer writes `lanes/<lane>.json` with the same shape (only its own check
     "jobs": {"functional": "...", "emotional": "...", "social": "..."},
     "chain": "Customer gets the OTP in chat, gives it to the engineer, so custody is confirmed by both, so the number moves",
     // The project overview the designer reads first (tab "The project"). Plain words, no codes.
+    "terms": [{"term": "Carry fee", "means": "At most 15 words"}],  // 3 to 12 words a newcomer may not know; shown as a list and as dotted-underline hints
+    // customer, problem, cause and goal: at most 45 words each; numbers go in "numbers"
     "in_short": "At most 40 words: what this feature is and why it exists, in one breath",
     "numbers": [ {"value": "64%", "label": "of pickups fail today"} ],          // 2 to 4 facts that show the size of the problem, with where they come from in sources
     "solution": "At most 60 words: what the team decided to build, as the customer will see it",
@@ -99,7 +101,8 @@ Each reviewer writes `lanes/<lane>.json` with the same shape (only its own check
         {"key": "B", "label": "Office first", "goal": "...", "customer_effort": "...", "risk": "...", "team_effort": "..."}
       ],
       "suggested": "A",
-      "why": "One sentence.",
+      "why": "One sentence, at most 30 words.",
+      "background": "",                // optional, at most 45 words: how we got here (dates, quotes, files); shown folded
       "for": "designer",               // designer | other
       "in_first_message": true,        // at most 5 questions go in the first message; the rest stay on the page
       "answer": ""                     // filled when answered: "A by Rukmum, 2026-12-08 15:02"

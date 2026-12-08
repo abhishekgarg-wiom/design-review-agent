@@ -17,6 +17,8 @@ Every question:
 4. marks **one option as suggested**;
 5. ends with a **Why** line: one sentence on why the suggested option.
 
+**Easy to grab (the checker enforces it):** the question is one question, at most 28 words, with no file names, line numbers or times; history ("you chose this on 4 Dec ...") goes in `background` (at most 45 words, folded under "How we got here"). Option labels at most 12 words; each table cell at most 18 words; Why at most 30 words. Any word a newcomer may not know is in the review's word list.
+
 Never ask an open or vague question ("thoughts?", "what do you want?"). Never stop without saying exactly what is needed.
 
 ### Example

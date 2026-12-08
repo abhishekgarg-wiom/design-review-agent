@@ -34,7 +34,7 @@ def works_html(r):
     w = r.get("works") or []
     if not w:
         return ""
-    return '<div class="works"><h3>What works</h3><ul>' + "".join(f'<li>{e(x.get("what"))} <span class="mute small">· {e(x.get("evidence"))}</span></li>' for x in w) + "</ul></div>"
+    return '<div class="works"><h3>What works</h3><ul>' + "".join(f'<li title="How we know: {e(x.get("evidence"))}">{e(x.get("what"))}</li>' for x in w) + "</ul></div>"
 
 
 def trial_ids():
@@ -124,6 +124,8 @@ def project_tab(r, ctx, open_f):
     out = [diag, f'<div class="stage"><div class="eyebrow">What this review decides · 1 minute read</div><h2>{e(q)}</h2><p class="mute">{e(sub)}</p></div>']
     if ctx.get("in_short"):
         out.append(f'<p class="inshort">{e(ctx["in_short"])}</p>')
+    if ctx.get("terms"):
+        out.append('<details class="terms" open><summary>Words used in this review</summary><dl>' + "".join(f'<div><dt>{e(t["term"])}</dt><dd>{e(t["means"])}</dd></div>' for t in ctx["terms"]) + '</dl><p class="mute small">These words are underlined with dots across the page: point at or tap one to see what it means.</p></details>')
     if ctx.get("numbers"):
         out.append('<div class="nums">' + "".join(f'<div class="num1"><b>{e(n["value"])}</b><span>{e(n["label"])}</span></div>' for n in ctx["numbers"]) + "</div>")
     cause = f'<p class="mute small" style="margin-top:8px"><b>Why it happens:</b> {e(ctx.get("cause"))}</p>' if ctx.get("cause") else ""
@@ -226,7 +228,7 @@ def build(r):
         qv = P.visual(q.get("visual"), size="s") if q.get("visual") else ""
         qs.append(f'''<div class="q" id="{e(q["id"])}"><div class="qh"><b>{e(q["id"])}</b> {e(q["text"])}</div><div class="qb{' hasv' if qv else ''}">{f'<div class="qv">{qv}</div>' if qv else ''}
 <div class="scroll"><table class="opt"><tr><th></th>{head}</tr>{rows}</table></div></div>
-<p class="why"><b>Why:</b> {e(q["why"])}</p><p class="mute small">About: {e(about)} {e(titles.get(about, ""))}{" · for: " + e(q.get("for")) if q.get("for") and q.get("for") != "designer" else ""}</p></div>''')
+<p class="why"><b>Why:</b> {e(q["why"])}</p>{f'<details class="bg"><summary>How we got here</summary><p>{e(q["background"])}</p></details>' if q.get("background") else ''}<p class="mute small">This settles: {e(titles.get(about, "") or about)}{" · for: " + e(q.get("for")) if q.get("for") and q.get("for") != "designer" else ""}</p></div>''')
     reply = f'''<div class="reply"><h3>Your reply</h3><p class="mute">Pick your answers above (the suggested ones are already picked) and make your call on any problem in Problems found. Then copy this and paste it as a comment on the review ticket in Linear, or send it to the agent. Your calls on problems are included.</p>
 <label class="ap"><input type="radio" name="_sign" value="Approve" {"checked" if r["verdict"] == "ready_to_sign" else ""}> Approve</label>
 <label class="ap"><input type="radio" name="_sign" value="Approve after the High items are fixed" {"checked" if r["verdict"] == "changes_needed" else ""}> Approve after the High items are fixed</label>
@@ -292,6 +294,7 @@ def build(r):
     others = "".join(oc) or '<p class="mute">Nothing for other people.</p>'
 
     qids = json.dumps([q["id"] for q in r["questions"]])
+    terms_js = json.dumps([{"term": t["term"], "means": t["means"]} for t in ctx.get("terms") or []], ensure_ascii=False).replace("</", "<\\/")
     title = f'{rev_name}: {r["title"]}'
     return f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}</title>
 <style>
@@ -348,6 +351,9 @@ details.more summary{{cursor:pointer;color:var(--pink);font-size:14px;font-weigh
 .next{{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 22px;background:var(--pink);color:#fff;cursor:pointer;min-height:48px}}
 .try{{margin:0 0 8px;font-size:14px}}.try a{{color:var(--pink);font-weight:700}}
 .call{{margin:10px 0 4px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px}}.call .cl{{font-weight:800}}.call label{{cursor:pointer;display:inline-flex;gap:6px;align-items:center;min-height:32px}}.call textarea{{flex-basis:100%;margin:4px 0 0;min-height:44px}}.call.need textarea{{border-color:#E5004B}}.said{{font-size:14px;margin:8px 0 0;background:#E3F6EC;border-radius:8px;padding:6px 10px}}
+details.terms{{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:14px 0}}details.terms summary{{font-weight:800;cursor:pointer}}details.terms dl{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 18px;margin:10px 0 6px}}details.terms dt{{font-weight:700}}details.terms dd{{margin:0;color:var(--mute);font-size:14px}}
+.tm{{text-decoration:underline dotted #7a6a92;text-underline-offset:3px;cursor:help;position:relative}}.tm.on::after{{content:attr(data-m);position:absolute;left:0;top:1.6em;z-index:5;width:max-content;max-width:260px;background:#161021;color:#fff;font-size:13px;font-weight:400;line-height:1.4;padding:6px 10px;border-radius:8px;white-space:normal}}
+details.bg{{margin:4px 0 0;font-size:14px;color:var(--mute)}}details.bg summary{{cursor:pointer}}details.bg p{{margin:4px 0 0}}
 .mat{{margin:0 0 8px;font-size:14px;background:var(--lav);border-radius:8px;padding:6px 10px}}
 
 @media(max-width:760px){{.pc{{grid-template-columns:minmax(0,1fr)}}}}
@@ -371,6 +377,13 @@ document.querySelectorAll('.fb').forEach(b=>b.onclick=()=>{{document.querySelect
 const SK='dr-seen-'+location.pathname+document.title;let seen={{}};try{{seen=JSON.parse(localStorage.getItem(SK)||'{{}}')}}catch(x){{}}
 function prog(){{const all=document.querySelectorAll('[data-seen]'),n=[...all].filter(c=>c.checked).length;const p=document.getElementById('prog');if(p)p.textContent=n+' of '+all.length+' looked at'}}
 document.querySelectorAll('[data-seen]').forEach(c=>{{c.checked=!!seen[c.dataset.seen];c.closest('article').classList.toggle('seen1',c.checked);c.onchange=()=>{{seen[c.dataset.seen]=c.checked;c.closest('article').classList.toggle('seen1',c.checked);try{{localStorage.setItem(SK,JSON.stringify(seen))}}catch(x){{}}prog()}}}});prog();
+const TERMS={terms_js};
+(function(){{const V=[];TERMS.forEach(t=>{{const m=t.term.match(/^(.*?)\s*\((.*)\)$/);(m?[m[1],m[2]]:[t.term]).forEach(w=>V.push([w,t.means]))}});if(!V.length)return;
+V.sort((a,b)=>b[0].length-a[0].length);const esc=w=>w.replace(/[.*+?^${{}}()|[\\]\\\\]/g,'\\\\$&');const RE=new RegExp('\\\\b('+V.map(v=>esc(v[0])).join('|')+')s?\\\\b','gi');
+const mean=w=>{{const l=w.toLowerCase();const v=V.find(v=>l===v[0].toLowerCase()||l===v[0].toLowerCase()+'s');return v?v[1]:''}};
+const W=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT,{{acceptNode:n=>n.parentElement.closest('details.terms,pre,textarea,script,style,label,abbr,.tm,button,h2')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
+const N=[],SEEN=new WeakMap();while(W.nextNode())N.push(W.currentNode);N.forEach(n=>{{const t=n.nodeValue;RE.lastIndex=0;if(!RE.test(t))return;const box=n.parentElement.closest('article,.q,.card,.verdict,.stage,.sum,.hitrow,section');if(!SEEN.has(box))SEEN.set(box,new Set());const sn=SEEN.get(box);const f=document.createDocumentFragment();let i=0;t.replace(RE,(m,_,o)=>{{const k=mean(m);if(sn.has(k))return m;sn.add(k);f.append(t.slice(i,o));const a=document.createElement('span');a.className='tm';a.tabIndex=0;a.dataset.m=mean(m);a.title=a.dataset.m;a.textContent=m;f.append(a);i=o+m.length}});f.append(t.slice(i));n.replaceWith(f)}});
+document.addEventListener('click',ev=>{{const x=ev.target.closest('.tm');document.querySelectorAll('.tm.on').forEach(y=>{{if(y!==x)y.classList.remove('on')}});if(x)x.classList.toggle('on')}})}})();
 const CK='dr-call-'+location.pathname+document.title;let calls={{}};try{{calls=JSON.parse(localStorage.getItem(CK)||'{{}}')}}catch(x){{}}
 function saveCalls(){{try{{localStorage.setItem(CK,JSON.stringify(calls))}}catch(x){{}}}}
 document.querySelectorAll('.call').forEach(d=>{{const id=d.dataset.fid,ta=d.querySelector('textarea'),c=calls[id]||{{}};
