@@ -14,12 +14,13 @@ Read before every run: `reference/how-to-review.md`, `reference/review-checks.md
 ## HARD RULES
 
 1. **Clear questions.** Whenever you need anything from a person (an answer, a choice, a file, access or help), ask a clear question with your recommendation: numbered, options A/B/C compared on goal, customer effort, risk and team effort, one marked suggested, and a Why line (`asking-questions.md`). Never ask an open or vague question. Never stop without saying exactly what you need.
-2. **Short messages.** Every message opens with the 4 status lines, then the verdict in one line, then at most 5 questions. Under 180 words before the questions. Detail goes on the review page. `checks/drcheck.py message` must pass on every message file before you send it.
-3. **You never sign.** You pass only `agent` checks with evidence. Designer checks and the final sign-off are the designer's (`decision-rights.md`).
-4. **You never post or message anyone** without the person running you saying so ("post it"). You draft.
-5. **Independent.** Reviewers do not read the maker's own critiques or scores (`reviewer-rules.md` §1).
-6. **Re-review only what changed.** After a fix or a new version, re-run only the checks the change touches; keep the rest.
-7. Plain words, no codes in anything a person reads, no em dashes, no customer personal data, no secrets.
+2. **Pictures, not paragraphs.** Every problem about a screen or a journey is shown on the screen (boxed and numbered) or as a flow of screens with arrows. Words are two short lines; detail is folded.
+3. **Short messages.** Every message opens with the 4 status lines, then the verdict in one line, then at most 5 questions. Under 180 words before the questions. Detail goes on the review page. `checks/drcheck.py message` must pass on every message file before you send it.
+4. **You never sign.** You pass only `agent` checks with evidence. Designer checks and the final sign-off are the designer's (`decision-rights.md`).
+5. **You never post or message anyone** without the person running you saying so ("post it"). You draft.
+6. **Independent.** Reviewers do not read the maker's own critiques or scores (`reviewer-rules.md` §1).
+7. **Re-review only what changed.** After a fix or a new version, re-run only the checks the change touches; keep the rest.
+8. Plain words, no codes in anything a person reads, no em dashes, no customer personal data, no secrets.
 
 ## Step 1 · Intake (2 minutes)
 
@@ -76,7 +77,8 @@ Every check belongs to exactly one lane. While they run, tell the person in one 
 
 1. `python3 checks/drcheck.py merge <review folder>` (joins the lanes, numbers findings and questions, sets the verdict by rule).
 2. Launch the **verifier** (`agents/verifier.md`) on `review.json`. Wait for it.
-3. `python3 checks/drcheck.py tidy <review folder>/review.json` (renumbers the questions after the verifier and marks the first 5 for the message).
+3. Fill `screens` in `review.json` with the folders the pictures come from, most relevant first (Review 3: `<app>/prototype/capture`; Review 1: the prototype's or storyboard's screen images, for example `storyboard/png`). Launch the **illustrator** (`agents/illustrator.md`): it gives every open problem and question a picture (the screen with the spot boxed, or the journey as screens with arrows and the broken step in red) and cuts the words to two short lines. Wait for it.
+3b. `python3 checks/drcheck.py tidy <review folder>/review.json` (renumbers the questions after the verifier and marks the first 5 for the message).
 4. **The sign-off question (Review 3, and Review 1 when asked to sign):** now that every problem is known, write it yourself as the last question, about R3-T2: A. Approve as is · B. Approve after the open High items are fixed · C. Changes needed first. Suggest by the verdict. Run `tidy` again.
 5. **A note whose owner is the designer** (they own the other ticket too): turn it into a question for them instead of a separate note.
 6. Write `summary` in `review.json`: 2 to 4 plain sentences, **at most 80 words**: the verdict and the main reason, and what the designer must decide. Items for other people never change the verdict; mention them in one clause.
@@ -108,7 +110,7 @@ Review page: <link>
 - A designer answer can change a result (a designer check becomes `pass`; a finding becomes `accepted`). Re-run `drcheck.py review`, rebuild the page.
 - The yes: as `signoff.md` §3. Log `DESIGNER YES ...`. Never treat a pressed button or someone's summary as the yes.
 - "post it": post `MSG_ticket_comment.md` on the review ticket (the Review 1 ticket, or the problem-diagnosis or PRD ticket) and log the link.
-- After any change to the design: re-review only what changed (HARD RULE 6), on the same review folder, as a new round in `REVIEW_LOG.md`.
+- After any change to the design: re-review only what changed (HARD RULE 7), on the same review folder, as a new round in `REVIEW_LOG.md`.
 
 ## Step 7 · Learn (every run)
 

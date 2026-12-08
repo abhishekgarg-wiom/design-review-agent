@@ -73,8 +73,46 @@ def plain_problems(text, where):
     return errs
 
 
+VISUAL_AREAS = re.compile(r"^R[13]-(J|G|U|W|V|C)\d|^R1-S4$")
+WORD_LIMITS = {"what": 20, "why": 20, "suggestion": 15}
+
+
+def check_visual(v, where, scr):
+    errs = []
+    kind = v.get("kind")
+    if kind not in ("screen", "flow", "none"):
+        return [f"{where}: visual.kind must be screen, flow or none"]
+    if kind == "none":
+        if not str(v.get("why", "")).strip():
+            errs.append(f"{where}: visual is none, so say why no screen can show it")
+        return errs
+    items = v.get("shots", []) if kind == "screen" else v.get("flow", [])
+    if kind == "screen" and not 1 <= len(items) <= 3:
+        errs.append(f"{where}: a screen visual shows 1 to 3 screens")
+    if kind == "flow" and not 3 <= len(items) <= 7:
+        errs.append(f"{where}: a flow visual shows 3 to 7 steps in order")
+    if kind == "flow" and not any(i.get("broken") or "missing" in i for i in items):
+        errs.append(f"{where}: a flow visual must mark the broken or missing step")
+    for i in items + ([v["fix_shot"]] if v.get("fix_shot") else []):
+        if "missing" in i:
+            continue
+        sid = i.get("screen")
+        if scr is not None and not scr.has(sid):
+            errs.append(f"{where}: screen '{sid}' not found in the review's screen folders")
+            continue
+        mk = i.get("mark") or {}
+        if mk.get("text") and scr is not None and scr.find_text(sid, mk["text"]) is None and not scr.get(sid).get("xml") is None:
+            errs.append(f"{where}: the words '{mk['text']}' are not on screen '{sid}'; copy them exactly, or give a box")
+    return errs
+
+
 def validate(r):
     errs = []
+    scr = None
+    if r.get("screens"):
+        sys.path.insert(0, HERE)
+        from screens import Screens
+        scr = Screens(r["screens"])
     checks = load_checks()
     rev = r.get("review")
     if rev not in ("R1", "R3"):
@@ -150,6 +188,15 @@ def validate(r):
         if st == "open" and sure < 80:
             errs.append(f"finding {fid}: only {sure}% sure; drop it or turn it into a question")
         errs += plain_problems(f"{f.get('what','')} {f.get('why','')}", f"finding {fid}")
+        if st == "open":
+            for k, lim in WORD_LIMITS.items():
+                n = len(str(f.get(k, "")).split())
+                if n > lim:
+                    errs.append(f"finding {fid}: {k} is {n} words; at most {lim} (put detail in 'detail')")
+            if f.get("visual"):
+                errs += check_visual(f["visual"], f"finding {fid}", scr)
+            elif VISUAL_AREAS.match(str(f.get("check", ""))) and f.get("decider") != "other":
+                errs.append(f"finding {fid}: needs a picture (visual) because it is about a screen or a journey; the illustrator adds it")
 
     for qid, q in qs.items():
         opts = q.get("options", [])
@@ -169,6 +216,8 @@ def validate(r):
         if not str(q.get("text", "")).strip().endswith("?"):
             errs.append(f"question {qid}: the text must be a question ending with ?")
         errs += plain_problems(q.get("text", ""), f"question {qid}")
+        if q.get("visual"):
+            errs += check_visual(q["visual"], f"question {qid}", scr)
 
     nums = [q.get("id") for q in r["questions"]]
     if nums != [f"Q{i}" for i in range(1, len(nums) + 1)]:

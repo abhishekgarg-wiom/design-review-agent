@@ -12,6 +12,7 @@ Each reviewer writes `lanes/<lane>.json` with the same shape (only its own check
   "version": "prototype v5",           // what exactly was reviewed
   "reviewed_at": "2026-12-08 14:10",
   "sources": [ {"name": "Review 1 brief", "ref": "SOLUTION_WORKFLOW.md §0", "sha": "ab12cd34ef56"} ],
+  "screens": [ "/path/to/<app>/prototype/capture", "/path/to/storyboard/png" ],   // folders the pictures come from: a folder with flow.json (built app) or a folder of .png files
 
   "context": {                         // the problem, in the reviewer's own words
     "customer": "Lapsed prepaid customers, Hindi first, low-end Android",
@@ -49,6 +50,16 @@ Each reviewer writes `lanes/<lane>.json` with the same shape (only its own check
       "decider": "agent",              // agent | designer | other
       "owner": "",                     // for decider "other": who (PM, payments team, Ashish ...)
       "suggestion": "...",
+      "detail": "",                    // optional longer explanation, folded on the page
+      "visual": {                      // added by the illustrator; required for problems about a screen or a journey
+        "kind": "screen",              // screen | flow | none
+        "shots": [ {"screen": "hf3-chat", "mark": {"text": "इंजीनियर को कॉल करें"}, "label": "45 dp, needs 48"} ],
+        "flow": [ {"screen": "hf2-chat", "caption": "Engineer assigned"},
+                  {"missing": "Tell them: keep mobile data on"},
+                  {"screen": "hf3-chat", "caption": "At the door", "broken": true, "note": "Code may not arrive"} ],
+        "fix_shot": {"screen": "cc12", "label": "Use this pattern"},
+        "why": ""                      // kind none only: why no screen can show it
+      },
       "status": "open",                // open | fixed | accepted (designer accepted it as is) | dropped
       "fixed_by": "",                  // when fixed: the later version or decision, with its date
       "dropped_why": ""                // when dropped: why (no evidence, same as F2, a recorded choice ...)
@@ -87,4 +98,6 @@ Rules the checker enforces:
 - every question has 2 or 3 options, each with all four points, a `suggested` that is one of them, and a `why`;
 - the verdict follows `finding-format.md`: an open blocker means `blocked`; else an open high means `changes_needed`; else `ready_to_sign`. Findings for other people (`decider: "other"`) never count toward the verdict;
 - a `fixed` finding says `fixed_by`; a `dropped` one says `dropped_why`; questions are numbered Q1, Q2 ... in order;
-- no em dashes, no system codes in `summary`, and plain words in `what` and `why`.
+- no em dashes, no system codes in `summary`, and plain words in `what` and `why`;
+- **short words**: `what` and `why` at most 20 words each, `suggestion` at most 15 (detail goes in `detail`);
+- **a picture for every open problem** about a screen or a journey (checks J, G, U, W, V, C, and R1-S4): `visual` of kind `screen` or `flow` whose screens exist in `screens`; `none` only with a `why`.

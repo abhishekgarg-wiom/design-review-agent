@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.2 · 2026-12-08 · Visual reviews
+
+The designer said the review was too text heavy. Now problems are shown, not described:
+- New step, the **illustrator** (`agents/illustrator.md`), after the verifier: every open problem and question gets a picture, and words are cut to two short lines (detail folded).
+- **Screen problems:** the real screen with a numbered red box on the exact element. On built-app screens the box comes from the screen data, found by the element's exact words (`checks/screens.py`), not guessed.
+- **Journey problems:** the screens in order joined by arrows; the broken step outlined in red with a red dashed arrow; a step that should exist shows as a red "Missing" card in its place.
+- "Do it like this": a screen of the right existing pattern, in green, where there is one.
+- Review page: a "Top problems at a glance" gallery on the summary; problem cards are picture first; questions show their screens.
+- `drcheck.py` refuses a review when a screen or journey problem has no picture, a picture names a screen that does not exist, the boxed words are not on that screen, a flow does not mark the broken step, or `what`/`why` run past 20 words.
+
 ## v1.1 · 2026-12-08 (after test 1, PLA-284 Net-box return)
 
 Test 1 ran the agent on the real Review 1 and Review 3 of PLA-284. It flagged the clash with the account-deletion ticket at Review 1 (people found it only at the end), and found new issues (no goal target, a partner can delay the code, no "keep mobile data on" warning, 45 dp chat buttons). Fixes from what the test showed:

@@ -8,6 +8,8 @@ The designer taps their answers and copies one reply to paste on the Linear tick
 Usage: build_review_page.py <review.json> [out.html]
 """
 import html, json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from visuals import Painter, CSS as VCSS  # noqa: E402
 
 SEV = {"blocker": ("Blocker", "#B00020", "#FDE7EA"), "high": ("High", "#C2410C", "#FFEDD5"),
        "medium": ("Medium", "#8A6D00", "#FEF6D8"), "nit": ("Nit", "#5C5470", "#F1EEF5")}
@@ -42,6 +44,7 @@ def checks_titles():
 
 def build(r):
     titles = checks_titles()
+    P = Painter(r.get("screens", []))
     open_f = [f for f in r["findings"] if f.get("status", "open") == "open"]
     mine = [f for f in open_f if f.get("decider") != "other"]
     cnt = {s: sum(1 for f in mine if f["severity"] == s) for s in SEV}
@@ -51,12 +54,23 @@ def build(r):
     ctx = r["context"]
     rev_name = "Review 1 · Agree the solution" if r["review"] == "R1" else "Review 3 · Final approval"
 
+    # Summary: the top problems, as pictures
+    top = sorted(mine, key=lambda f: list(SEV).index(f["severity"]))[:6]
+    gal = []
+    for f in top:
+        sl, sf, sb = SEV[f["severity"]]
+        th = P.thumb(f.get("visual")) or '<div class="ph s gap"><span>No screen</span></div>'
+        gal.append(f'<a class="gi" href="#{e(f["id"])}" data-go="{e(f["id"])}">{th}<div>{chip(sl, sf, sb)}<p>{e(f["what"])}</p></div></a>')
+    gallery = (f'<h2 class="sh">Top problems at a glance</h2><div class="gal">{"".join(gal)}</div>') if gal else ""
+
     # Summary
     jobs = ctx.get("jobs", {})
     summary = f'''
 <div class="verdict" style="border-color:{v_col}"><div><div class="vl" style="color:{v_col}">{e(v_label)}</div><p>{e(v_text)}</p></div>
 <div class="counts">{''.join(f'<div><b style="color:{SEV[s][1]}">{cnt[s]}</b><span>{SEV[s][0]}</span></div>' for s in SEV)}<div><b style="color:#00804A">{len(passed)}</b><span>Checks passed</span></div><div><b style="color:#4B2BB3">{len(r["questions"])}</b><span>Your decisions</span></div><div><b style="color:#C2410C">{n_other}</b><span>For others</span></div></div></div>
 <p class="sum">{e(r.get("summary",""))}</p>
+{gallery}
+<h2 class="sh">The problem this solves</h2>
 <div class="grid">
  <div class="card"><h3>The customer</h3><p>{e(ctx.get("customer"))}</p></div>
  <div class="card"><h3>The problem</h3><p>{e(ctx.get("problem"))}</p>{f'<p class="mute"><b>Cause:</b> {e(ctx.get("cause"))}</p>' if ctx.get("cause") else ""}</div>
@@ -76,7 +90,8 @@ def build(r):
             f'<th class="{"sug" if o["key"] == q["suggested"] else ""}"><label><input type="radio" name="{e(q["id"])}" value="{e(o["key"])}" {"checked" if o["key"] == q["suggested"] else ""}> {e(o["key"])}. {e(o["label"])}{" <em>(suggested)</em>" if o["key"] == q["suggested"] else ""}</label></th>'
             for o in q["options"])
         about = q.get("about", "")
-        qs.append(f'''<div class="q" id="{e(q["id"])}"><div class="qh"><b>{e(q["id"])}</b> {e(q["text"])}</div>
+        qv = P.visual(q.get("visual"), size="s") if q.get("visual") else ""
+        qs.append(f'''<div class="q" id="{e(q["id"])}"><div class="qh"><b>{e(q["id"])}</b> {e(q["text"])}</div>{f'<div class="qv">{qv}</div>' if qv else ''}
 <div class="scroll"><table class="opt"><tr><th></th>{head}</tr>{rows}</table></div>
 <p class="why"><b>Why:</b> {e(q["why"])}</p><p class="mute small">About: {e(about)} {e(titles.get(about, ""))}{" · for: " + e(q.get("for")) if q.get("for") and q.get("for") != "designer" else ""}</p></div>''')
     reply = f'''<div class="reply"><h3>Your reply</h3><p class="mute">Pick your answers above (the suggested ones are already picked), then copy and paste this on the review ticket.</p>
@@ -87,17 +102,24 @@ def build(r):
 <pre id="out"></pre><button id="copy" type="button">Copy my reply</button> <span id="st" role="status"></span></div>'''
     decisions = ("".join(qs) if qs else '<p class="mute">Nothing for you to decide. Check the problems, then sign.</p>') + reply
 
-    # Problems
+    # Problems: picture first, two short lines, detail folded
     fl = []
-    for f in sorted(r["findings"], key=lambda f: (f.get("status", "open") != "open", list(SEV).index(f["severity"]))):
-        sl, sf, sb = SEV[f["severity"]]
+    order = lambda f: (f.get("status", "open") != "open", f.get("decider") == "other", list(SEV).index(f["severity"]))
+    for f in sorted(r["findings"], key=order):
         st = f.get("status", "open")
+        if st == "dropped":
+            continue
+        sl, sf, sb = SEV[f["severity"]]
         dec = {"agent": "Agent checked", "designer": "You decide", "other": "For " + (f.get("owner") or "another owner")}[f["decider"]]
-        fl.append(f'''<details class="f {'closed' if st != 'open' else ''}" {'open' if st == 'open' and f['severity'] in ('blocker','high') else ''}>
-<summary>{chip(sl, sf, sb)} <b>{e(f["what"])}</b> <span class="mute small">{e(f["id"])} · {e(f["check"])}{' · ' + e(st) if st != 'open' else ''}</span></summary>
-<dl><dt>Why it matters</dt><dd>{e(f["why"])}</dd><dt>Rule</dt><dd>{e(f.get("rule") or titles.get(f["check"], ""))}</dd>
-<dt>Where</dt><dd>{e(", ".join(f.get("where") or f.get("evidence") or []))}</dd><dt>Evidence</dt><dd>{e(", ".join(f.get("evidence") or []))}</dd>
-{f'<dt>Suggestion</dt><dd>{e(f["suggestion"])}</dd>' if f.get("suggestion") else ''}<dt>Who decides</dt><dd>{e(dec)} · {e(f.get("sure"))}% sure</dd></dl></details>''')
+        vis = P.visual(f.get("visual"))
+        state = "" if st == "open" else f'<span class="chip" style="color:#00804A;background:#E3F6EC">{"Fixed" if st == "fixed" else "Accepted"}</span> '
+        more = f'''<details class="more"><summary>Evidence and detail</summary><dl>{f'<dt>Detail</dt><dd>{e(f["detail"])}</dd>' if f.get("detail") else ''}
+<dt>Rule</dt><dd>{e(f.get("rule") or titles.get(f["check"], ""))}</dd><dt>Where</dt><dd>{e(", ".join(f.get("where") or []))}</dd>
+<dt>Evidence</dt><dd>{e(" · ".join(f.get("evidence") or []))}</dd>{f'<dt>Fixed by</dt><dd>{e(f["fixed_by"])}</dd>' if f.get("fixed_by") else ''}<dt>How sure</dt><dd>{e(f.get("sure"))}%</dd></dl></details>'''
+        fl.append(f'''<article class="pc{' done' if st != 'open' else ''}{' other' if f['decider']=='other' else ''}{' wide' if (f.get('visual') or {}).get('kind')=='flow' else ''}" id="{e(f["id"])}">
+<div class="pv">{vis or '<div class="novis">No screen shows this: it is about the plan, not a screen.</div>'}</div>
+<div class="pt"><div class="ph1">{state}{chip(sl, sf, sb)} <span class="mute small">{e(dec)} · {e(f["id"])}</span></div>
+<h3 class="pw">{e(f["what"])}</h3><p class="py">{e(f["why"])}</p>{f'<p class="pf"><b>Fix:</b> {e(f["suggestion"])}</p>' if f.get("suggestion") else ''}{more}</div></article>''')
     problems = "".join(fl) or '<p class="mute">No problems found.</p>'
 
     # Checks by area
@@ -144,7 +166,18 @@ pre{{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-ra
 details.f{{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff}}details.f summary{{padding:12px 14px;cursor:pointer;list-style:none}}details.f summary::-webkit-details-marker{{display:none}}details.f.closed{{opacity:.6}}
 dl{{margin:0;padding:0 14px 12px;display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:14px}}dt{{color:var(--mute);font-weight:600}}dd{{margin:0}}
 @media(max-width:560px){{dl{{grid-template-columns:1fr}}dt{{margin-top:6px}}}}
-h3.area{{margin:22px 0 8px}}.ck td{{border-top:1px solid var(--line);padding:9px 8px;vertical-align:top;font-size:14px}}.ck td:first-child{{width:110px}}
+h3.area{{margin:22px 0 8px}}
+.sh{{font-size:19px;margin:26px 0 10px}}
+.gal{{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}}
+.gi{{display:flex;gap:12px;align-items:flex-start;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}}.gi:hover{{border-color:var(--pink)}}.gi .ph.s{{width:110px;flex:none}}.gi p{{margin:6px 0 0;font-size:14px;font-weight:600}}
+.pc{{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:22px;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;background:#fff}}
+.pc.wide{{grid-template-columns:1fr}}.pc.wide .pv{{max-width:none}}.pc.done{{opacity:.6}}.pc.other{{background:var(--card)}}.pv{{min-width:0;max-width:640px}}
+.pw{{font-size:18px;line-height:1.35;margin:8px 0 6px}}.py{{margin:0 0 8px;color:var(--mute)}}.pf{{margin:0 0 8px}}
+.novis{{width:220px;padding:16px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);font-size:14px}}
+details.more summary{{cursor:pointer;color:var(--pink);font-size:14px;font-weight:600}}details.more dl{{padding:8px 0 0}}
+.qv{{margin:4px 0 12px}}
+@media(max-width:760px){{.pc{{grid-template-columns:1fr}}}}
+{VCSS}{P.style()}.ck td{{border-top:1px solid var(--line);padding:9px 8px;vertical-align:top;font-size:14px}}.ck td:first-child{{width:110px}}
 </style></head><body>
 <header><div class="eyebrow">Design review · {e(rev_name)}</div><h1>{e(r["title"])}</h1><p class="mute">{e(r["app"])} · {e(r["version"])}</p></header>
 <nav><div role="tablist">
@@ -157,6 +190,7 @@ h3.area{{margin:22px 0 8px}}.ck td{{border-top:1px solid var(--line);padding:9px
 </main>
 <script>
 const tabs=document.querySelectorAll('nav button');tabs.forEach(b=>b.onclick=()=>{{tabs.forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.t);scrollTo(0,0)}});
+document.querySelectorAll('[data-go]').forEach(a=>a.onclick=ev=>{{ev.preventDefault();document.querySelector('nav button[data-t=p]').click();const t=document.getElementById(a.dataset.go);if(t){{t.scrollIntoView({{behavior:'smooth',block:'start'}});t.style.outline='3px solid #D9008D';setTimeout(()=>t.style.outline='',1600)}}}});
 const Q={qids},out=document.getElementById('out');
 function text(){{const p=Q.map(q=>{{const c=document.querySelector('input[name="'+q+'"]:checked');return c?q+' '+c.value:''}}).filter(Boolean);
 const s=document.querySelector('input[name=_sign]:checked'),n=document.getElementById('note').value.trim();

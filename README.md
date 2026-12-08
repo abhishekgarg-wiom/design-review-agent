@@ -11,6 +11,7 @@ It reviews two moments of every design task:
 1. **Starts from the problem**, not the screens: the customer, the problem, the cause, the goal number, the jobs to be done.
 2. **Six independent reviewers** check one area each, in parallel: does the solution fit the problem, the journey step by step, unusual situations, words, look and design system, and (Review 3) whether everything agreed was built.
 3. **A strict checker** re-opens every problem's evidence and drops false alarms and repeats.
+3b. **Pictures, not paragraphs:** every problem is shown on the real screen with the spot boxed, and journey problems as screens joined by arrows with the broken or missing step in red.
 4. **It passes what can be measured** (46 checks, each a yes or no with evidence) and **sends judgement calls to the designer** as clear A/B/C questions with a suggestion.
 5. **One review page**: the verdict, your decisions, the problems, everything already checked. Tap your answers, copy one reply, paste it on the ticket. Done.
 
@@ -30,7 +31,7 @@ It reviews two moments of every design task:
 | Folder | What |
 |---|---|
 | `skills/design-review/SKILL.md` | The lead: runs a review from start to sign-off |
-| `agents/` | The six reviewers and the verifier |
+| `agents/` | The six reviewers, the verifier and the illustrator |
 | `reference/` | The checks, who decides, how to look at a problem and its solution, the finding format, how to ask, sign-off |
 | `checks/` | `drcheck.py` (keeps every review and message honest), `uicheck.py` (measures tap sizes and labels from screen data) |
 | `page/` | Builds the review page |
