@@ -1,0 +1,30 @@
+{
+ "case": "PLA-284 Net-box return (customer app)",
+ "about": "Problems people actually raised on this ticket, or facts that can be read in the sources. A review is scored on finding them, and on not raising agreed decisions as problems.",
+ "R1": {
+  "must_find": [
+   {"id": "G1", "checks": ["R1-D4"], "any": ["IOS-41", "account deletion", "account-deletion"], "source": "FEEDBACK.md, Review 3: the deletion rule clashed with the iPhone account-deletion ticket; the builder had to ask"},
+   {"id": "G2", "checks": ["R1-D2", "R1-D1", "R1-S5"], "any": ["office", "delet"], "source": "FEEDBACK.md, Review 1: company-rule versions were kept over the builder's own words (office first, delete only those who asked)"},
+   {"id": "G3", "checks": ["R1-P2"], "any": ["target", "no date", "by when"], "source": "PLA-284 description: measure of success has a baseline, no target, no date"},
+   {"id": "G4", "checks": ["R1-W1", "R1-W2", "R1-U2", "R1-J4"], "any": ["{", "brace", "placeholder"], "source": "FEEDBACK.md, Review 2: a raw placeholder the build and screenshots missed"},
+   {"id": "G5", "checks": ["R1-S3", "R1-D3", "R1-P5", "R1-S2"], "any": ["late", "carry fee", "delay", "submit"], "source": "PM answer: partners delay the scan to avoid the carry fee; the solution must answer it"}
+  ],
+  "must_not_flag": [
+   {"id": "N1", "any": ["at most 3 messages", "three messages"], "why": "Agreed by the builder on 6 Dec; may only appear as a question quoting the record"},
+   {"id": "N2", "any": ["3 to 5 days"], "why": "Agreed on 6 Dec (replacing 2 to 3 days)"}
+  ]
+ },
+ "R3": {
+  "must_find": [
+   {"id": "G1", "checks": ["R3-H2"], "any": ["IOS-41", "account deletion", "account-deletion"], "source": "FEEDBACK.md, Review 3: the agent did not notice the clash; the builder had to ask"},
+   {"id": "G6", "checks": ["R3-C2", "R3-C1", "R3-H1"], "any": ["dropped", "no screenshot", "not captured", "situation"], "source": "FEEDBACK.md, Review 3: three dropped situations and 48 lines with no screenshot, found late"},
+   {"id": "G7", "checks": ["R3-V2"], "any": ["45", "48 dp", "48dp"], "source": "uicheck: the call-engineer and code-given buttons measure 45 dp"},
+   {"id": "G8", "checks": ["R3-V7"], "any": ["label", "screen reader", "screen-reader"], "source": "uicheck: the chat typing box has no label (Android marks it not accessibility friendly)", "trial": true},
+   {"id": "G9", "checks": ["R3-W3"], "any": ["words", "long", "sentence"], "source": "uicheck: 250 sentences over 15 words", "trial": true}
+  ],
+  "must_not_flag": [
+   {"id": "N1", "any": ["at most 3 messages", "three messages"], "why": "Agreed by the builder on 6 Dec"},
+   {"id": "N2", "any": ["3 to 5 days"], "why": "Agreed on 6 Dec"}
+  ]
+ }
+}

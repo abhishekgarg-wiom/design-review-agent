@@ -26,6 +26,9 @@ SKIP_SCREEN = r"(^s2d-|^home$|-wa$|-wa-|^wa-)"
 SKIP_TEXT = r"(^TEST\b|TEST ▶|privacy_guard|^story:|^origin:|asked_to_delete|^HF-\d|^S2D$|^CC-\d|^ML-\d)"
 
 
+MAX_WORDS = 15  # GOV.UK and low-literacy guidance: short sentences
+
+
 def bounds(s):
     n = list(map(int, re.findall(r"-?\d+", s or "")))
     return n if len(n) == 4 else None
@@ -47,12 +50,14 @@ def is_test(node, skip_text):
 
 
 def check_screen(xml_path, density, pkg, skip_text=SKIP_TEXT):
-    out = {"small_targets": [], "no_label": [], "suspect_text": []}
+    out = {"small_targets": [], "no_label": [], "suspect_text": [], "long_text": [], "offscreen": []}
     try:
         root = ET.parse(xml_path).getroot()
     except Exception as e:
         out["error"] = str(e)
         return out
+    first = root.find("node")
+    screen_w = (bounds(first.get("bounds")) or [0, 0, 0, 0])[2] if first is not None else 0
     for n in root.iter("node"):
         if pkg and n.get("package") and n.get("package") != pkg:
             continue
@@ -62,6 +67,15 @@ def check_screen(xml_path, density, pkg, skip_text=SKIP_TEXT):
             continue
         if t and (PLACEHOLDER.search(t) or RAW_CODE.search(t)):
             out["suspect_text"].append(t[:80])
+        if t:
+            # reading load (R3-W3): a sentence over MAX_WORDS words
+            for sent in re.split(r"[।.?!\n]+", t):
+                nw = len(sent.split())
+                if nw > MAX_WORDS:
+                    out["long_text"].append({"words": nw, "text": sent.strip()[:80]})
+            # low-end phone (R3-V8): text outside the screen's width
+            if b and screen_w and (b[0] < 0 or b[2] > screen_w + 1):
+                out["offscreen"].append({"text": t[:40], "bounds": n.get("bounds")})
         if n.get("clickable") != "true" or not b or is_test(n, skip_text):
             continue
         w, h = (b[2] - b[0]) / density, (b[3] - b[1]) / density
@@ -106,7 +120,7 @@ def main():
                 screens[f[:-4]] = os.path.join(folder, f)
     if not density:
         print("Need the screen density: add --density (for example 2.625)."); sys.exit(2)
-    result, totals = {}, {"screens": 0, "small_targets": 0, "no_label": 0, "suspect_text": 0, "missing_xml": 0}
+    result, totals = {}, {"screens": 0, "small_targets": 0, "no_label": 0, "suspect_text": 0, "long_text": 0, "offscreen": 0, "missing_xml": 0}
     skipped = 0
     for sid, p in screens.items():
         if skip_screen and re.search(skip_screen, sid):
@@ -117,15 +131,15 @@ def main():
             continue
         r = check_screen(p, density, pkg, skip_text)
         totals["screens"] += 1
-        for k in ("small_targets", "no_label", "suspect_text"):
+        for k in ("small_targets", "no_label", "suspect_text", "long_text", "offscreen"):
             totals[k] += len(r[k])
-        if any(r[k] for k in ("small_targets", "no_label", "suspect_text")) or r.get("error"):
+        if any(r[k] for k in ("small_targets", "no_label", "suspect_text", "long_text", "offscreen")) or r.get("error"):
             result[sid] = r
     if as_json:
         print(json.dumps({"totals": totals, "density": density, "screens": result}, ensure_ascii=False, indent=1))
         return
     print(f"{totals['screens']} screens read (density {density}); {skipped} test or WhatsApp screens skipped; {totals['missing_xml']} with no screen data")
-    print(f"tap targets under {MIN_DP} dp: {totals['small_targets']} · tappable with no label: {totals['no_label']} · suspect text: {totals['suspect_text']}")
+    print(f"tap targets under {MIN_DP} dp: {totals['small_targets']} · tappable with no label: {totals['no_label']} · suspect text: {totals['suspect_text']} · sentences over {MAX_WORDS} words: {totals['long_text']} · off screen: {totals['offscreen']}")
     # The same issue on many screens is one issue: group it.
     groups = {}
     for sid, r in result.items():
@@ -135,6 +149,10 @@ def main():
             groups.setdefault(("tappable, no label", f"{x['dp'][0]}x{x['dp'][1]}dp at {x['bounds']}"), []).append(sid)
         for t in r["suspect_text"]:
             groups.setdefault(("suspect text", t), []).append(sid)
+        for x in r["long_text"]:
+            groups.setdefault(("long sentence", f"{x['words']} words: {x['text']}"), []).append(sid)
+        for x in r["offscreen"]:
+            groups.setdefault(("off screen", f"{x['text']} at {x['bounds']}"), []).append(sid)
     print(f"unique issues: {len(groups)}")
     for (kind, what), sids in sorted(groups.items(), key=lambda g: -len(g[1]))[:25]:
         print(f"  {kind}: {what} · on {len(sids)} screen(s), e.g. {', '.join(sids[:3])}")

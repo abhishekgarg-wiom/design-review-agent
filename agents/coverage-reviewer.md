@@ -28,3 +28,7 @@ Read first: `reference/reviewer-rules.md`, `reference/review-checks.md`, `refere
 - Items agreed late (in a words round or a sign-off) that were never rebuilt.
 - Screens captured from an older build than the final one.
 - Agreed messages present in chat but missing in push or WhatsApp.
+
+## Trial check (new in v1.4)
+
+- **R3-C6 Measurement events:** take the measurement plan from Review 1 (R1-P7 in the last Review 1 review, or the brief) and find each event in the tech hand-over, with when it fires. A missing event is a finding for the tech owner (`decider: "other"`). No plan at Review 1: `cannot_tell`, and say so.

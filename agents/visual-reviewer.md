@@ -30,3 +30,9 @@ Read first: `reference/reviewer-rules.md`, `reference/review-checks.md`, `refere
 - Toasts carrying information the customer needs later.
 - Status shown by colour alone.
 - Repeated issues: one finding, all screens listed.
+
+## Trial checks (new in v1.4, Review 3)
+
+- **R3-V6 Largest font:** look for screens captured at the largest font scale (a folder or flow named for font scale). Check that nothing is cut, overlapped or pushed off screen, Hindi first. None captured: `cannot_tell`, with the note "capture the main journey at the largest font size (Settings, Display, Font size)".
+- **R3-V7 Screen-reader labels:** use the `no_label` list in `uicheck.json` (grouped: the same element on many screens is one finding). An input box needs a label or hint too. Also check every swipe or drag has a one-tap way.
+- **R3-V8 Low-end phone:** use the `offscreen` list in `uicheck.json`; open the offline and slow-internet screens to check the last known status shows; load time only if measured, else say so in the note.

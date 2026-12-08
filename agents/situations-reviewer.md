@@ -29,3 +29,7 @@ Read first: `reference/reviewer-rules.md`, `reference/review-checks.md`, `refere
 - Timing: the other person acts after the customer gave up, or before the customer is ready.
 - Duplicates: two requests, two tickets, two messages for the same event.
 - A case that is "handled by support" with no in-app message telling the customer to call.
+
+## Trial check (new in v1.4)
+
+- **R1-U3 Mistakes prevented:** list every step where money moves or something cannot be undone (pay, refund, delete, hand over a device, submit a code). For each: does the customer see the amount or result before committing, is there a confirm or an undo, and is a second tap blocked while it is working? Any no is a finding; the picture is the step's screen.

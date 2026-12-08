@@ -13,6 +13,9 @@ Usage:
   drcheck.py message [--chat|--ticket|--note] <MSG_file.md>   validate a message (chat to the person: default;
                                          ticket: the ticket comment; note: a draft for another person)
   drcheck.py answer <review.json> <Qid> <letter> "<who, when, words>"   record a designer's answer
+  drcheck.py judge <review.json> <Fid> agree|reject "<who, when>" ["why"]   record the designer's view of a finding
+  drcheck.py learn <review.json> [calibration.jsonl]   add the designer's answers and views to the calibration records
+  drcheck.py stats [calibration.jsonl]   how often designers agree, per check; which trial checks can leave trial
 """
 import json, re, sys, os, glob
 
@@ -43,7 +46,12 @@ def load_checks():
         if "designer" in who:
             ds.add("designer")
         out[m.group(1)] = ds
+        if "trial" in who:
+            TRIAL.add(m.group(1))
     return out
+
+
+TRIAL = set()
 
 
 def fail(errs):
@@ -77,6 +85,15 @@ VISUAL_AREAS = re.compile(r"^R[13]-(J|G|U|W|V|C)\d|^R1-S4$")
 WORD_LIMITS = {"what": 20, "why": 20, "suggestion": 15}
 
 
+def wide_image(path):
+    try:
+        from PIL import Image
+        w, h = Image.open(path).size
+        return w > h
+    except Exception:
+        return False
+
+
 def check_visual(v, where, scr):
     errs = []
     kind = v.get("kind")
@@ -100,6 +117,8 @@ def check_visual(v, where, scr):
         if scr is not None and not scr.has(sid):
             errs.append(f"{where}: screen '{sid}' not found in the review's screen folders")
             continue
+        if scr is not None and wide_image(scr.get(sid)["png"]):
+            errs.append(f"{where}: screen '{sid}' is a wide page screenshot; use the single phone screen, it shows the spot at a readable size")
         mk = i.get("mark") or {}
         if mk.get("text") and scr is not None and scr.find_text(sid, mk["text"]) is None and not scr.get(sid).get("xml") is None:
             errs.append(f"{where}: the words '{mk['text']}' are not on screen '{sid}'; copy them exactly, or give a box")
@@ -197,6 +216,12 @@ def validate(r):
             errs.append(f"context.{k} is empty: the review must start from the customer, the problem and the goal")
     errs += check_overview(ctx)
     errs += check_diagnosis(r)
+    works = r.get("works") or []
+    if not 1 <= len(works) <= 3 or any(not str(w.get("what", "")).strip() or not str(w.get("evidence", "")).strip() for w in works):
+        errs.append("works: say 1 to 3 things that work well, each with evidence (NN/g design critique: start with what works)")
+    for w in works:
+        if words(w.get("what")) > 15:
+            errs.append(f"works: '{str(w.get('what'))[:40]}...' is over 15 words")
 
     fids = {f.get("id") for f in r["findings"]}
     qs = {q.get("id"): q for q in r["questions"]}
@@ -237,6 +262,8 @@ def validate(r):
         for k in ["what", "why", "evidence", "severity", "sure", "check", "decider"]:
             if f.get(k) in (None, "", []):
                 errs.append(f"finding {fid}: missing {k}")
+        if f.get("check") in TRIAL and f.get("severity") == "blocker":
+            errs.append(f"finding {fid}: {f.get('check')} is a trial check, so it cannot raise a Blocker yet; use High")
         if f.get("severity") not in SEVERITIES:
             errs.append(f"finding {fid}: severity must be one of {SEVERITIES}")
         if f.get("decider") not in DECIDERS:
@@ -250,8 +277,17 @@ def validate(r):
             errs.append(f"finding {fid}: status must be open, fixed, accepted or dropped")
         if st == "fixed" and not str(f.get("fixed_by", "")).strip():
             errs.append(f"finding {fid}: fixed, so say by what in fixed_by (a later version, a decision with its date)")
-        if st == "dropped" and not str(f.get("dropped_why", "")).strip():
-            errs.append(f"finding {fid}: dropped, so say why in dropped_why")
+        if st == "dropped" and not re.match(r"^(not true:|same as F\d+|no effect on the customer or goal:|not sure enough:|matches past designer rejections:)", str(f.get("dropped_why", "")).strip()):
+            errs.append(f"finding {fid}: dropped_why must start with 'not true:', 'same as F<n>', 'no effect on the customer or goal:', 'not sure enough:' or 'matches past designer rejections:'; a real problem settled later is fixed or accepted, never dropped")
+        if st == "accepted" and not str(f.get("accepted_by", "")).strip():
+            errs.append(f"finding {fid}: accepted, so say who accepted it, when, in accepted_by")
+        if st == "open" and f.get("severity") in ("high", "blocker") and f.get("decider") != "other":
+            try:
+                yes, of = map(int, str(f.get("confirms", "")).split("/"))
+            except ValueError:
+                yes, of = 0, 0
+            if of < 3 or yes < 2:
+                errs.append(f"finding {fid}: a {f.get('severity')} must be confirmed by at least 2 of 3 independent checks (confirms: \"2/3\"); see verifier step 6b")
         try:
             sure = int(f.get("sure", 0))
         except Exception:
@@ -265,6 +301,8 @@ def validate(r):
                 if n > lim:
                     errs.append(f"finding {fid}: {k} is {n} words; at most {lim} (put detail in 'detail')")
             errs += check_affects(f, ctx)
+            if f.get("decider") != "other" and not str(f.get("due", "")).strip():
+                errs.append(f"finding {fid}: say by when it must be fixed (due); drcheck.py tidy sets the default")
             if f.get("visual"):
                 errs += check_visual(f["visual"], f"finding {fid}", scr)
             elif VISUAL_AREAS.match(str(f.get("check", ""))) and f.get("decider") != "other":
@@ -408,6 +446,12 @@ def cmd_tidy(path):
     if not any(q.get("in_first_message") for q in r["questions"]):
         for q in r["questions"][:MAX_QUESTIONS_IN_MSG]:
             q["in_first_message"] = True
+    # every open problem gets a due point, so it is tracked after sign-off (GOV.UK amber conditions)
+    DUE = {"R1": {"blocker": "before Review 1 sign-off", "high": "before Review 3", "medium": "before Review 3", "nit": "when convenient"},
+           "R3": {"blocker": "before sign-off", "high": "before release", "medium": "next release", "nit": "when convenient"}}
+    for f in r["findings"]:
+        if f.get("status", "open") == "open" and f.get("decider") != "other" and not f.get("due"):
+            f["due"] = DUE.get(r.get("review"), DUE["R3"]).get(f.get("severity"), "next release")
     r["verdict"] = verdict_for(r["findings"])
     json.dump(r, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"renumbered {len(old)} questions; verdict {r['verdict']}")
@@ -423,6 +467,70 @@ def cmd_answer(path, qid, letter, who):
     q["answer"] = f"{letter} by {who}"
     json.dump(r, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"recorded {qid} = {letter}")
+
+
+CAL = os.path.join(os.path.dirname(HERE), "examples", "calibration.jsonl")
+
+
+def cmd_judge(path, fid, view, who, why=""):
+    r = json.load(open(path, encoding="utf-8"))
+    f = next((f for f in r["findings"] if f["id"] == fid), None)
+    if not f or view not in ("agree", "reject"):
+        fail([f"no finding {fid}, or view is not agree/reject"])
+    f["designer_view"] = {"view": view, "who": who, "why": why}
+    json.dump(r, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"{fid}: {view} by {who}")
+
+
+def cmd_learn(path, cal=CAL):
+    """Every designer answer and view becomes one record. One in four goes to the test split and is never shown to reviewers."""
+    import hashlib
+    r = json.load(open(path, encoding="utf-8"))
+    case = f'{r.get("title")} {r.get("review")} {r.get("version")}'
+    have = set()
+    if os.path.exists(cal):
+        have = {json.loads(l)["key"] for l in open(cal, encoding="utf-8") if l.strip()}
+    rows = []
+    for f in r["findings"]:
+        dv = f.get("designer_view")
+        if dv:
+            rows.append({"kind": "finding", "check": f["check"], "lane": f.get("lane"), "agent": f"{f['severity']}: {f['what']}",
+                         "designer": dv["view"], "who": dv["who"], "why": dv.get("why", ""), "id": f["id"]})
+    for q in r["questions"]:
+        ans = str(q.get("answer", "")).strip()
+        if ans and not ans.lower().startswith("all suggestions"):
+            picked = ans.split()[0]
+            rows.append({"kind": "question", "check": q.get("about"), "agent": f"suggested {q['suggested']}: {q['text'][:120]}",
+                         "designer": "agree" if picked == q["suggested"] else "reject", "who": ans, "why": "", "id": q["id"]})
+    n = 0
+    with open(cal, "a", encoding="utf-8") as out:
+        for row in rows:
+            key = hashlib.sha1(f"{case}|{row['kind']}|{row['id']}".encode()).hexdigest()[:12]
+            if key in have:
+                continue
+            row.update(key=key, case=case, date=r.get("reviewed_at", ""), split="test" if int(key, 16) % 4 == 0 else "train")
+            out.write(json.dumps(row, ensure_ascii=False) + "\n"); n += 1
+    print(f"added {n} records to {cal}")
+
+
+def cmd_stats(cal=CAL):
+    load_checks()
+    if not os.path.exists(cal):
+        print("no calibration records yet"); return
+    rows = [json.loads(l) for l in open(cal, encoding="utf-8") if l.strip()]
+    per = {}
+    for row in rows:
+        k = (row["kind"], row["check"])
+        a, t = per.get(k, (0, 0))
+        per[k] = (a + (row["designer"] == "agree"), t + 1)
+    f_ag = sum(a for (k, _), (a, t) in per.items() if k == "finding"); f_t = sum(t for (k, _), (a, t) in per.items() if k == "finding")
+    q_ag = sum(a for (k, _), (a, t) in per.items() if k == "question"); q_t = sum(t for (k, _), (a, t) in per.items() if k == "question")
+    print(f"{len(rows)} records · findings designers kept: {f_ag}/{f_t} · suggested option picked: {q_ag}/{q_t}")
+    for (kind, chk), (a, t) in sorted(per.items(), key=lambda x: x[1][0] / x[1][1]):
+        tag = ""
+        if chk in TRIAL:
+            tag = " · trial: " + ("ready to leave trial" if t >= 30 and a / t >= 0.9 else f"needs {max(0, 30 - t)} more cases at 90%+")
+        print(f"  {kind:8} {chk}: {a}/{t} agreed ({round(100 * a / t)}%){tag}")
 
 
 if __name__ == "__main__":
@@ -442,5 +550,11 @@ if __name__ == "__main__":
         cmd_tidy(a[1])
     elif c == "answer" and len(a) == 5:
         cmd_answer(*a[1:])
+    elif c == "judge" and len(a) in (5, 6):
+        cmd_judge(*a[1:])
+    elif c == "learn" and len(a) in (2, 3):
+        cmd_learn(*a[1:])
+    elif c == "stats" and len(a) in (1, 2):
+        cmd_stats(*a[1:])
     else:
         print(__doc__); sys.exit(2)

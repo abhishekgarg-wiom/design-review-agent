@@ -8,6 +8,7 @@ SCR = tempfile.mkdtemp()
 from PIL import Image
 for sid in ("hf3-chat", "hf2-chat", "cc12"):
     Image.new("RGB", (360, 800), "white").save(os.path.join(SCR, sid + ".png"))
+Image.new("RGB", (1440, 900), "white").save(os.path.join(SCR, "d1440-page.png"))
 open(os.path.join(SCR, "hf3-chat.xml"), "w").write('<hierarchy><node text="" clickable="true" bounds="[10,500][350,545]"><node text="Call engineer" clickable="false" bounds="[20,510][200,530]"/></node></hierarchy>')
 
 def good():
@@ -20,18 +21,18 @@ def good():
     opt = lambda k: {"key": k, "label": "Option " + k, "goal": "g", "customer_effort": "c", "risk": "r", "team_effort": "t"}
     qs = [{"id": f"Q{i}", "about": c["id"], "text": "Which way?", "options": [opt("A"), opt("B")], "suggested": "A", "why": "Because.", "for": "designer", "answer": ""}
           for i, c in enumerate([c for c in cs if c["decider"] == "designer"], 1)]
-    f = {"id": "F1", "check": "R3-V2", "lane": "visual", "what": "Chat buttons are 45 dp tall.", "why": "Hard to tap for many customers.", "rule": "R3-V2", "evidence": ["hf3-chat"], "where": ["hf3-chat"], "severity": "medium", "sure": 95, "decider": "agent", "status": "open", "affects": {"part": "quality", "how": "Small buttons are missed"},
+    f = {"id": "F1", "check": "R3-V2", "lane": "visual", "what": "Chat buttons are 45 dp tall.", "why": "Hard to tap for many customers.", "rule": "R3-V2", "evidence": ["hf3-chat"], "where": ["hf3-chat"], "severity": "medium", "sure": 95, "decider": "agent", "status": "open", "due": "before release", "affects": {"part": "quality", "how": "Small buttons are missed"},
          "visual": {"kind": "screen", "shots": [{"screen": "hf3-chat", "mark": {"text": "Call engineer"}, "label": "45 dp, needs 48"}]}}
     for c in cs:
         if c["id"] == "R3-V2": c["result"] = "fail"; c["findings"] = ["F1"]
     return {"screens": [SCR], "review": "R3", "title": "Test", "app": "customer app", "version": "v1", "sources": [], "context": {"customer": "c", "problem": "p", "goal": "g", "in_short": "A short line.", "solution": "What we build.", "jobs": {"functional": "Get the refund."}, "chain_steps": [{"step": "One"}, {"step": "Two", "weak": "May fail"}, {"step": "Goal moves"}], "numbers": [{"value": "64%", "label": "fail today"}]},
-            "diagnosis": {"status": "attached", "name": "Brief", "where": "ticket"}, "checks": cs, "findings": [f], "questions": qs, "for_others": [], "verdict": "ready_to_sign", "summary": "Ready to sign, one medium problem."}
+            "works": [{"what": "The code reaches all three channels", "evidence": "hf3-chat"}], "diagnosis": {"status": "attached", "name": "Brief", "where": "ticket"}, "checks": cs, "findings": [f], "questions": qs, "for_others": [], "verdict": "ready_to_sign", "summary": "Ready to sign, one medium problem."}
 
 bad = {
  "designer check passed by agent": lambda r: [c.update(result="pass") for c in r["checks"] if c["id"] == "R3-T1"],
  "finding with no evidence": lambda r: r["findings"][0].update(evidence=[]),
  "low confidence finding": lambda r: r["findings"][0].update(sure=60),
- "wrong verdict": lambda r: r["findings"][0].update(severity="high"),
+ "wrong verdict": lambda r: r["findings"][0].update(severity="high", confirms="3/3"),
  "question without suggestion": lambda r: r["questions"][0].update(suggested="Z"),
  "option missing team effort": lambda r: r["questions"][0]["options"][0].update(team_effort=""),
  "check missing": lambda r: r["checks"].pop(),
@@ -49,6 +50,12 @@ bad = {
  "link to a step that does not exist": lambda r: r["findings"][0].update(affects={"part": "step:9", "how": "x"}),
  "no diagnosis status": lambda r: r.pop("diagnosis"),
  "diagnosis not attached and assigner not asked": lambda r: r["diagnosis"].update(status="found_unlabelled", assigner="Bhavin"),
+ "wide desktop screenshot": lambda r: r["findings"][0]["visual"]["shots"].append({"screen": "d1440-page", "mark": {"box": [1, 1, 50, 50]}}),
+ "dropped as already decided": lambda r: r["findings"][0].update(status="dropped", dropped_why="already decided by the PM"),
+ "accepted without who": lambda r: r["findings"][0].update(status="accepted"),
+ "high not confirmed three times": lambda r: (r["findings"][0].update(severity="high"), r.update(verdict="changes_needed")),
+ "nothing said about what works": lambda r: r.pop("works"),
+ "open problem with no due point": lambda r: r["findings"][0].pop("due"),
  "too many words": lambda r: r["findings"][0].update(what=" ".join(["word"] * 30)),
 }
 ok = drcheck.validate(good())
@@ -66,4 +73,13 @@ td = tempfile.mkdtemp(); p = os.path.join(td, "review.json"); json.dump(good(), 
 subprocess.run([sys.executable, os.path.join(ROOT, "page", "build_review_page.py"), p], check=True, stdout=subprocess.DEVNULL)
 assert os.path.getsize(os.path.join(td, "REVIEW_PAGE.html")) > 3000
 print("review page: built")
+import shutil
+if shutil.which("node"):
+    html_ = open(os.path.join(td, "REVIEW_PAGE.html"), encoding="utf-8").read()
+    js = os.path.join(td, "page.js"); open(js, "w").write(html_[html_.rindex("<script>") + 8:html_.rindex("</script>")])
+    ok_js = subprocess.run(["node", "--check", js], capture_output=True, text=True)
+    print("page script: " + ("valid" if ok_js.returncode == 0 else "BROKEN " + ok_js.stderr.splitlines()[0] if ok_js.stderr else "BROKEN"))
+    failed += ok_js.returncode != 0
+else:
+    print("page script: not checked (node not installed)")
 sys.exit(1 if failed else 0)

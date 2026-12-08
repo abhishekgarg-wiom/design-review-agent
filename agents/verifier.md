@@ -15,12 +15,16 @@ You did not write any of the findings. Your job is to make sure a designer never
 
 ## For every open finding
 
-1. **Open the evidence** (the screen, the file section, the exact words). Does it show what the finding says? If not: set `status` to `dropped`, and add `"dropped_why"`.
+1. **Open the evidence first, before you read the reviewer's claim and severity** (the screen, the file section, the exact words). Write what you see. Then read the finding: does the evidence show it? If not: set `status` to `dropped` with `"dropped_why": "not true: <what the evidence shows>"`.
+
+`dropped_why` must start with one of: `not true:`, `same as F<n>`, `no effect on the customer or goal:`, `not sure enough:`, `matches past designer rejections:`. A real problem that was settled later is `fixed` or `accepted`, never dropped.
 2. **Already fixed?** If a later version or a later decision fixed it, set `status` to `fixed` and `fixed_by` (the version, or the decision with its date). Never drop a real finding just because it was fixed later: the designer should see it was caught.
-3. **Is it a recorded choice?** Search the decisions and sign-offs (in Solution to Design: `MISSION_NOTEBOOK.md` ruling, decision and sign-off lines). If the person already chose this with their words: drop it, or, if it clearly hurts the goal, keep it as a question to the designer quoting the record.
+3. **Is it a recorded choice?** Search the decisions and sign-offs (in Solution to Design: `MISSION_NOTEBOOK.md` ruling, decision and sign-off lines). If the person already chose this with their words: set `status` to `accepted` and `accepted_by` (who, when, their words), or, if it clearly hurts the goal, keep it open as a question to the designer quoting the record. Never drop it: the designer should see the agent caught it and that it was settled.
 4. **Customer effect named?** If the finding has no effect on a customer or the goal, drop it, or move it under a designer check as a note.
 5. **Duplicates:** the same problem from two reviewers, or on many screens: keep one, list every place in `where`, mark the others `dropped` with `"dropped_why": "same as F<n>"`.
-6. **Severity:** re-apply the rule (how many, how bad, how often). Change it if wrong, with `"severity_why"`.
+6. **Severity, rated blind:** decide the severity yourself from the evidence (how many customers, how bad, how often, and harm to trust in Wiom), before looking at the reviewer's. If yours differs, use yours and add `"severity_why"`.
+6b. **Serious ones are confirmed three times:** for every open High or Blocker, the lead runs two more independent confirm checks (each a fresh subagent given only the evidence and the claim, one on a different model where possible: "Look at this evidence. Is this claim true? Answer yes, no or can't tell, and why."). Record `"confirms": "<yes count>/3"`. Fewer than 2 of 3: lower it to Medium or turn it into a question. (Practice: several independent judges beat one; Anthropic and PoLL.)
+6c. **Past rejections:** read `examples/calibration.jsonl` (only `"split": "train"` rows). If a finding matches what designers rejected 2 or more times for the same check, drop it with `matches past designer rejections: <ids>`.
 7. **Link it to the project:** set `affects` (shape in `reference/review-json.md`): which part of the project this problem hurts (the goal, the problem, a job, a step of `context.chain_steps`, an agreed decision, a related ticket, or basic quality) and how, in at most 15 words. The designer reads the project first, so this line is what tells them why the problem is in the report. If you cannot link it to any part, it probably does not matter: drop it or make it a Nit.
 8. **Sure:** set your own `sure`. Under 80: drop it, or turn it into a question if it could matter.
 

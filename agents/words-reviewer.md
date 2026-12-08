@@ -33,3 +33,7 @@ Read first: `reference/reviewer-rules.md`, `reference/review-checks.md`, `refere
 - The same button named differently on two screens.
 - A message that only makes sense if the customer read the previous one.
 - Long messages: more than 3 short lines in chat is hard on a small phone.
+
+## Trial check (new in v1.4, Review 3)
+
+- **R3-W3 Reading load:** use the `long_text` list in `uicheck.json` (sentences over 15 words, grouped). One finding per repeated sentence group, worst first, with the word count as evidence and a shorter version as the suggestion. Also check the key word comes first in each message, and count typed inputs that could be choices.

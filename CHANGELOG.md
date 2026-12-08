@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.4 · 2026-12-08 · Industry standards, measured
+
+Three self-directed rounds: research (design review standards, and how the best AI review agents are built and measured), build, and a retest on test 1.
+- **8 new checks, on trial** (54 in all): tried with real customers (R1-P6, USDS, GOV.UK), a measurement plan (R1-P7) and its events in the hand-over (R3-C6, Google HEART), mistakes prevented before money moves (R1-U3, NN/g), largest font size (R3-V6, WCAG 1.4.4), screen-reader labels (R3-V7, WCAG 4.1.2), low-end phones (R3-V8, Google Next Billion Users), reading load (R3-W3, GOV.UK, UNESCO). A trial check cannot raise a Blocker until designers agree with it 9 in 10 times over 30 cases (Baymard's rule).
+- `uicheck.py` now counts sentences over 15 words and text off a narrow screen.
+- **Verifier:** looks at the evidence before the claim; rates severity blind; every High or Blocker is confirmed by 3 independent checks (one on another model), 2 must agree; past designer rejections drop repeats. A real problem settled later is `fixed` or `accepted` (with who and when), never dropped: test 1 showed the Review 1 run had caught the account-deletion clash and then hidden it as "already decided".
+- **Report:** "What works" on the summary (NN/g critique); every open problem has a due point (GOV.UK tracked conditions); filters (You decide, Agent checked, For others, Fixed); "Looked at" ticks with progress; a sticky "Copy my reply" bar on the decisions; question pictures beside their options; sources folded; single phone screens only (wide desktop screenshots refused).
+- **Measured:** `tests/golden/pla284/expected.json` (problems people actually found on PLA-284) and `tests/evalrun.py` (found, missed, false alarms); `drcheck.py judge | learn | stats` keep designer agreements and disagreements in `examples/calibration.jsonl` with a train and test split.
+- **Test 1 numbers (PLA-284, known answers):** before this round 7 of 10 known problems found; after, 10 of 10, with 0 agreed decisions raised as problems. This is a regression set from the same ticket the agent was tuned on, not proof it generalises: more tickets are needed.
+- Self-test also checks the page script is valid (a broken script slipped through once in this round).
+
 ## v1.3 · 2026-12-08 · Understand the project first, review fast
 
 The designer should know the project before reading any problem, and see why each problem is there:

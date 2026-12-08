@@ -37,3 +37,8 @@ This is the most important lane. A beautiful design that does not move the goal 
 - **Our needs dressed as customer needs**: steps that collect data, confirm for operations, or follow an internal process, with no customer benefit. Fine if the problem needs them; then the brief must say so.
 - **A goal that cannot be measured** from what the solution changes.
 - **Happy-path thinking**: the chain holds only if everyone acts on time.
+
+## Trial checks (new in v1.4)
+
+- **R1-P6 Tried with customers:** look for test notes, recordings or a research summary. Count people, check they match the customer (language, phone, situation), and list tasks with how many finished. Nothing found: `cannot_tell`, and a High question to the designer: test first, test in parallel with the build, or go without (with the risk named).
+- **R1-P7 Measurement plan:** for the goal, name the customer action that shows success, the event that records it, the started and finished counts, and one guardrail number. Any part missing is a finding (owner: the PM, `decider: "other"`, when only the PM can supply it).

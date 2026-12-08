@@ -7,7 +7,7 @@ The designer taps their answers and copies one reply to paste on the Linear tick
 
 Usage: build_review_page.py <review.json> [out.html]
 """
-import html, json, os, sys
+import html, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from visuals import Painter, CSS as VCSS  # noqa: E402
 
@@ -25,6 +25,26 @@ AREAS = {"P": "The problem and the goal", "S": "Does the solution fit", "J": "Th
 
 def e(x):
     return html.escape(str(x if x is not None else ""))
+
+
+TRIAL = set()
+
+
+def works_html(r):
+    w = r.get("works") or []
+    if not w:
+        return ""
+    return '<div class="works"><h3>What works</h3><ul>' + "".join(f'<li>{e(x.get("what"))} <span class="mute small">· {e(x.get("evidence"))}</span></li>' for x in w) + "</ul></div>"
+
+
+def trial_ids():
+    import re as _re
+    md = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "reference", "review-checks.md")
+    return {m.group(1) for m in (_re.match(r"\|\s*(R[13]-[A-Z]+\d+)\s*\|.*trial\s*\|\s*$", l) for l in open(md, encoding="utf-8")) if m}
+
+
+def clean_label(t):
+    return re.sub(r"\s*\(suggested\)", "", str(t or ""))
 
 
 def chip(label, fg, bg):
@@ -156,6 +176,8 @@ def project_tab(r, ctx, open_f):
 
 def build(r):
     titles = checks_titles()
+    global TRIAL
+    TRIAL = trial_ids()
     P = Painter(r.get("screens", []))
     open_f = [f for f in r["findings"] if f.get("status", "open") == "open"]
     mine = [f for f in open_f if f.get("decider") != "other"]
@@ -181,9 +203,10 @@ def build(r):
 <div class="verdict" style="border-color:{v_col}"><div><div class="vl" style="color:{v_col}">{e(v_label)}</div><p>{e(v_text)}</p></div>
 <div class="counts">{''.join(f'<div><b style="color:{SEV[s][1]}">{cnt[s]}</b><span>{SEV[s][0]}</span></div>' for s in SEV)}<div><b style="color:#00804A">{len(passed)}</b><span>Checks passed</span></div><div><b style="color:#4B2BB3">{len(r["questions"])}</b><span>Your decisions</span></div><div><b style="color:#C2410C">{n_other}</b><span>For others</span></div></div></div>
 <p class="sum">{e(r.get("summary",""))}</p>
+{works_html(r)}
 {gallery}
 <p class="mute small">The customer, the problem, the goal and the jobs are on <a href="#" data-tabl="x">The project</a>.</p>
-<p class="mute small">Reviewed: {e(r.get("version"))} · {e(r.get("reviewed_at",""))} · Sources: {e(", ".join(s.get("name","") + (" (" + s.get("ref","") + ")" if s.get("ref") else "") for s in r.get("sources", [])))}</p>'''
+<details class="srcs"><summary class="mute small">Reviewed: {e(r.get("version"))} · {e(r.get("reviewed_at",""))} · {len(r.get("sources", []))} sources</summary><ul class="small mute">{"".join(f"<li>{e(s.get('name',''))}{(' (' + e(s.get('ref','')) + ')') if s.get('ref') else ''}</li>" for s in r.get("sources", []))}</ul></details>'''
 
     # Decisions
     qs = []
@@ -192,19 +215,20 @@ def build(r):
             f'<tr><th>{lab}</th>' + "".join(f"<td>{e(o.get(key))}</td>" for o in q["options"]) + "</tr>"
             for lab, key in [("Goal", "goal"), ("Customer effort", "customer_effort"), ("Risk", "risk"), ("Team effort", "team_effort")])
         head = "".join(
-            f'<th class="{"sug" if o["key"] == q["suggested"] else ""}"><label><input type="radio" name="{e(q["id"])}" value="{e(o["key"])}" {"checked" if o["key"] == q["suggested"] else ""}> {e(o["key"])}. {e(o["label"])}{" <em>(suggested)</em>" if o["key"] == q["suggested"] else ""}</label></th>'
+            f'<th class="{"sug" if o["key"] == q["suggested"] else ""}"><label><input type="radio" name="{e(q["id"])}" value="{e(o["key"])}" {"checked" if o["key"] == q["suggested"] else ""}> {e(o["key"])}. {e(clean_label(o["label"]))}{" <em>(suggested)</em>" if o["key"] == q["suggested"] else ""}</label></th>'
             for o in q["options"])
         about = q.get("about", "")
         qv = P.visual(q.get("visual"), size="s") if q.get("visual") else ""
-        qs.append(f'''<div class="q" id="{e(q["id"])}"><div class="qh"><b>{e(q["id"])}</b> {e(q["text"])}</div>{f'<div class="qv">{qv}</div>' if qv else ''}
-<div class="scroll"><table class="opt"><tr><th></th>{head}</tr>{rows}</table></div>
+        qs.append(f'''<div class="q" id="{e(q["id"])}"><div class="qh"><b>{e(q["id"])}</b> {e(q["text"])}</div><div class="qb{' hasv' if qv else ''}">{f'<div class="qv">{qv}</div>' if qv else ''}
+<div class="scroll"><table class="opt"><tr><th></th>{head}</tr>{rows}</table></div></div>
 <p class="why"><b>Why:</b> {e(q["why"])}</p><p class="mute small">About: {e(about)} {e(titles.get(about, ""))}{" · for: " + e(q.get("for")) if q.get("for") and q.get("for") != "designer" else ""}</p></div>''')
     reply = f'''<div class="reply"><h3>Your reply</h3><p class="mute">Pick your answers above (the suggested ones are already picked), then copy and paste this on the review ticket.</p>
 <label class="ap"><input type="radio" name="_sign" value="Approve" {"checked" if r["verdict"] == "ready_to_sign" else ""}> Approve</label>
 <label class="ap"><input type="radio" name="_sign" value="Approve after the High items are fixed" {"checked" if r["verdict"] == "changes_needed" else ""}> Approve after the High items are fixed</label>
 <label class="ap"><input type="radio" name="_sign" value="Changes needed" {"checked" if r["verdict"] == "blocked" else ""}> Changes needed</label>
 <textarea id="note" placeholder="Anything to change? (optional)"></textarea>
-<pre id="out"></pre><button id="copy" type="button">Copy my reply</button> <span id="st" role="status"></span></div>'''
+<pre id="out"></pre><button id="copy" type="button">Copy my reply</button> <span id="st" role="status"></span></div>
+<div class="dock" id="dock"><span id="dockt"></span><button type="button" id="copy2">Copy my reply</button></div>'''
     decisions = ("".join(qs) if qs else '<p class="mute">Nothing for you to decide. Check the problems, then sign.</p>') + reply
 
     # Problems: picture first, two short lines, detail folded
@@ -220,12 +244,17 @@ def build(r):
         state = "" if st == "open" else f'<span class="chip" style="color:#00804A;background:#E3F6EC">{"Fixed" if st == "fixed" else "Accepted"}</span> '
         more = f'''<details class="more"><summary>Evidence and detail</summary><dl>{f'<dt>Detail</dt><dd>{e(f["detail"])}</dd>' if f.get("detail") else ''}
 <dt>Rule</dt><dd>{e(f.get("rule") or titles.get(f["check"], ""))}</dd><dt>Where</dt><dd>{e(", ".join(f.get("where") or []))}</dd>
-<dt>Evidence</dt><dd>{e(" · ".join(f.get("evidence") or []))}</dd>{f'<dt>Fixed by</dt><dd>{e(f["fixed_by"])}</dd>' if f.get("fixed_by") else ''}<dt>How sure</dt><dd>{e(f.get("sure"))}%</dd></dl></details>'''
-        fl.append(f'''<article class="pc{' done' if st != 'open' else ''}{' other' if f['decider']=='other' else ''}{' wide' if (f.get('visual') or {}).get('kind')=='flow' else ''}" id="{e(f["id"])}">
+<dt>Evidence</dt><dd>{e(" · ".join(f.get("evidence") or []))}</dd>{f'<dt>Fixed by</dt><dd>{e(f["fixed_by"])}</dd>' if f.get("fixed_by") else ''}{f'<dt>Accepted by</dt><dd>{e(f["accepted_by"])}</dd>' if f.get("accepted_by") else ''}<dt>How sure</dt><dd>{e(f.get("sure"))}%</dd></dl></details>'''
+        kind = "fixed" if st != "open" else f["decider"]
+        fl.append(f'''<article data-k="{kind}" class="pc{' done' if st != 'open' else ''}{' other' if f['decider']=='other' else ''}{' wide' if (f.get('visual') or {}).get('kind')=='flow' else ''}" id="{e(f["id"])}">
 <div class="pv">{vis or '<div class="novis">No screen shows this: it is about the plan, not a screen.</div>'}</div>
-<div class="pt"><div class="ph1">{state}{chip(sl, sf, sb)} <span class="mute small">{e(dec)} · {e(f["id"])}</span></div>
+<div class="pt"><div class="ph1">{state}{chip(sl, sf, sb)} <span class="mute small">{e(dec)} · {e(f["id"])}{" · fix " + e(f["due"]) if f.get("due") and st == "open" else ""}{" · confirmed " + e(f["confirms"]) if f.get("confirms") else ""}</span>{' <span class="chip" style="color:#4B2BB3;background:#ECE7FF">New check</span>' if f.get("check") in TRIAL else ""}<label class="seen"><input type="checkbox" data-seen="{e(f["id"])}"> Looked at</label></div>
 <h3 class="pw">{e(f["what"])}</h3>{matters(f)}<p class="py">{e(f["why"])}</p>{try_it(f, r)}{f'<p class="pf"><b>Fix:</b> {e(f["suggestion"])}</p>' if f.get("suggestion") else ''}{more}</div></article>''')
-    problems = "".join(fl) or '<p class="mute">No problems found.</p>'
+    kinds = [("all", "All", len(fl)), ("designer", "You decide", sum(1 for f in open_f if f["decider"] == "designer")),
+             ("agent", "Agent checked", sum(1 for f in open_f if f["decider"] == "agent")), ("other", "For others", n_other),
+             ("fixed", "Fixed or accepted", sum(1 for f in r["findings"] if f.get("status") in ("fixed", "accepted")))]
+    bar = '<div class="fbar">' + "".join(f'<button type="button" class="fb" data-f="{k}" aria-pressed="{str(k == "all").lower()}">{t} ({n})</button>' for k, t, n in kinds if n or k == "all") + f'<span class="prog" id="prog"></span></div>'
+    problems = (bar + "".join(fl)) if fl else '<p class="mute">No problems found.</p>'
 
     # Checks by area
     groups = {}
@@ -281,6 +310,14 @@ h3.area{{margin:22px 0 8px}}
 .novis{{width:220px;padding:16px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);font-size:14px}}
 details.more summary{{cursor:pointer;color:var(--pink);font-size:14px;font-weight:600}}details.more dl{{padding:8px 0 0}}
 .qv{{margin:4px 0 12px}}
+.works{{background:#E3F6EC;border-radius:14px;padding:12px 16px;margin:0 0 6px}}.works h3{{color:#00804A}}.works ul{{margin:0;padding-left:18px}}
+.qb.hasv{{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}}@media(max-width:760px){{.qb.hasv{{grid-template-columns:minmax(0,1fr)}}}}
+.srcs{{margin-top:14px}}.srcs summary{{cursor:pointer}}.srcs ul{{margin:6px 0 0;padding-left:18px}}
+.fbar{{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;position:sticky;top:52px;background:#fff;padding:8px 0;z-index:2}}.fb{{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px}}.fb[aria-pressed=true]{{background:var(--ink);color:#fff;border-color:var(--ink)}}.prog{{margin-left:auto;font-size:13px;color:var(--mute);font-weight:600}}
+.seen{{float:right;font-size:13px;color:var(--mute);cursor:pointer;display:inline-flex;gap:6px;align-items:center;min-height:32px}}article.seen1{{opacity:.55}}
+.dock{{display:none;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px max(4vw,16px);gap:12px;align-items:center;justify-content:space-between;z-index:4;box-shadow:0 -4px 14px rgba(22,16,33,.08)}}body.ond .dock{{display:flex}}#dockt{{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}}#copy2{{flex:none;font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 18px;background:var(--pink);color:#fff;cursor:pointer;min-height:44px}}body.ond main{{padding-bottom:110px}}
+.pt{{min-width:0}}.pw,.py,.pf{{overflow-wrap:anywhere}}
+
 .diag{{border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px}}.diag.ok{{background:#E3F6EC}}.diag.warn{{background:#FEF6D8}}.diag.bad{{background:#FDE7EA}}.diag a{{color:inherit}}
 .stage{{background:var(--lav);border-radius:16px;padding:16px 20px}}.stage h2{{margin:4px 0;font-size:22px}}.stage p{{margin:0}}
 .inshort{{font-size:19px;line-height:1.5;margin:20px 0}}
@@ -297,7 +334,7 @@ details.more summary{{cursor:pointer;color:var(--pink);font-size:14px;font-weigh
 .try{{margin:0 0 8px;font-size:14px}}.try a{{color:var(--pink);font-weight:700}}
 .mat{{margin:0 0 8px;font-size:14px;background:var(--lav);border-radius:8px;padding:6px 10px}}
 
-@media(max-width:760px){{.pc{{grid-template-columns:1fr}}}}
+@media(max-width:760px){{.pc{{grid-template-columns:minmax(0,1fr)}}}}
 {VCSS}{P.style()}.ck td{{border-top:1px solid var(--line);padding:9px 8px;vertical-align:top;font-size:14px}}.ck td:first-child{{width:110px}}
 </style></head><body>
 <header><div class="eyebrow">Design review · {e(rev_name)}</div><h1>{e(r["title"])}</h1><p class="mute">{e(r["app"])} · {e(r["version"])}{f' · <a href="{e(r["prototype_url"])}" target="_blank" rel="noopener">Open the prototype ↗</a>' if r.get("prototype_url") else ""}</p></header>
@@ -310,15 +347,20 @@ details.more summary{{cursor:pointer;color:var(--pink);font-size:14px;font-weigh
 <section id="o" hidden><p class="mute">These are for other people. They do not block your sign-off.</p>{others}</section>
 </main>
 <script>
-const tabs=document.querySelectorAll('nav button');tabs.forEach(b=>b.onclick=()=>{{tabs.forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.t);scrollTo(0,0)}});
+const tabs=document.querySelectorAll('nav button');tabs.forEach(b=>b.onclick=()=>{{tabs.forEach(x=>x.setAttribute('aria-selected',x===b));document.body.classList.toggle('ond',b.dataset.t==='d');document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.t);scrollTo(0,0)}});
 {{const m=location.hash.match(/^#t=(\w)/);if(m){{const b=document.querySelector('nav button[data-t='+m[1]+']');if(b)setTimeout(()=>b.click(),0)}}}}
 document.querySelectorAll('[data-tab],[data-tabl]').forEach(b=>b.onclick=ev=>{{ev.preventDefault();document.querySelector('nav button[data-t='+(b.dataset.tab||b.dataset.tabl)+']').click()}});
 document.querySelectorAll('[data-go]').forEach(a=>a.onclick=ev=>{{ev.preventDefault();document.querySelector('nav button[data-t=p]').click();const t=document.getElementById(a.dataset.go);if(t){{t.scrollIntoView({{behavior:'smooth',block:'start'}});t.style.outline='3px solid #D9008D';setTimeout(()=>t.style.outline='',1600)}}}});
+document.querySelectorAll('.fb').forEach(b=>b.onclick=()=>{{document.querySelectorAll('.fb').forEach(x=>x.setAttribute('aria-pressed',x===b));const k=b.dataset.f;document.querySelectorAll('article.pc').forEach(a=>a.hidden=!(k==='all'||a.dataset.k===k))}});
+const SK='dr-seen-'+location.pathname+document.title;let seen={{}};try{{seen=JSON.parse(localStorage.getItem(SK)||'{{}}')}}catch(x){{}}
+function prog(){{const all=document.querySelectorAll('[data-seen]'),n=[...all].filter(c=>c.checked).length;const p=document.getElementById('prog');if(p)p.textContent=n+' of '+all.length+' looked at'}}
+document.querySelectorAll('[data-seen]').forEach(c=>{{c.checked=!!seen[c.dataset.seen];c.closest('article').classList.toggle('seen1',c.checked);c.onchange=()=>{{seen[c.dataset.seen]=c.checked;c.closest('article').classList.toggle('seen1',c.checked);try{{localStorage.setItem(SK,JSON.stringify(seen))}}catch(x){{}}prog()}}}});prog();
 const Q={qids},out=document.getElementById('out');
 function text(){{const p=Q.map(q=>{{const c=document.querySelector('input[name="'+q+'"]:checked');return c?q+' '+c.value:''}}).filter(Boolean);
 const s=document.querySelector('input[name=_sign]:checked'),n=document.getElementById('note').value.trim();
 return [s?s.value:'',p.length?p.join(', '):'',n?'Change: '+n:''].filter(Boolean).join('\\n')}}
-function upd(){{out.textContent=text()}}document.addEventListener('change',upd);document.getElementById('note').oninput=upd;upd();
+function upd(){{const t=text();out.textContent=t;const d=document.getElementById('dockt');if(d)d.textContent=t.replace(/\\n/g,' · ')}}document.addEventListener('change',upd);document.getElementById('note').oninput=upd;upd();
+document.getElementById('copy2').onclick=()=>document.getElementById('copy').click();
 document.getElementById('copy').onclick=()=>{{const t=text(),st=document.getElementById('st');navigator.clipboard.writeText(t).then(()=>st.textContent='Copied. Paste it on the review ticket.',()=>{{const r=document.createRange();r.selectNodeContents(out);getSelection().removeAllRanges();getSelection().addRange(r);st.textContent='Selected. Press Cmd+C or Ctrl+C.'}})}};
 </script></body></html>'''
 

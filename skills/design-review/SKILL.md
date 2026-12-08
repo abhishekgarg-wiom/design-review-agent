@@ -88,9 +88,9 @@ Launch one subagent per lane, all at once, in the background. Give each this bri
 | objective (R1-P, R1-S, R1-D) | objective (R3-C4) |
 | journey (R1-J) | journey (R3-J1, J2) |
 | situations (R1-U) | situations (R3-C2) |
-| words (R1-W) | words (R3-W1, W2) |
-| visual (R1-G1, G2, T1) | visual (R3-V1 to V5, T1) |
-| | coverage (R3-C1, C3, C5, H1, H2, T2) |
+| words (R1-W) | words (R3-W1 to W3) |
+| visual (R1-G1, G2, T1) | visual (R3-V1 to V8, T1) |
+| | coverage (R3-C1, C3, C5, C6, H1, H2, T2) |
 
 Every check belongs to exactly one lane. While they run, tell the person in one short status message what is running and how long (about 25 to 30 minutes in all).
 
@@ -102,6 +102,8 @@ Every check belongs to exactly one lane. While they run, tell the person in one 
 3b. `python3 checks/drcheck.py tidy <review folder>/review.json` (renumbers the questions after the verifier and marks the first 5 for the message).
 4. **The sign-off question (Review 3, and Review 1 when asked to sign):** now that every problem is known, write it yourself as the last question, about R3-T2: A. Approve as is · B. Approve after the open High items are fixed · C. Changes needed first. Suggest by the verdict. Run `tidy` again.
 5. **A note whose owner is the designer** (they own the other ticket too): turn it into a question for them instead of a separate note.
+5b. **Confirm the serious ones (verifier step 6b):** for every open High or Blocker, launch two more independent confirm subagents (one on a different model where possible), give each only the evidence and the claim, and record `confirms` (for example "3/3").
+5c. **What works:** write `works` in `review.json`: 1 to 3 things the design does well, each with evidence (a passed check, a screen). Designers trust a review that sees the good too.
 6. Write `summary` in `review.json`: 2 to 4 plain sentences, **at most 80 words**: the verdict and the main reason, and what the designer must decide. Items for other people never change the verdict; mention them in one clause.
 7. `python3 checks/drcheck.py review <review folder>/review.json` must print PASS. Fix and re-run until it does. Never show a person a review that fails it.
 
@@ -133,9 +135,12 @@ Review page: <link>
 - "post it": post `MSG_ticket_comment.md` on the review ticket (the Review 1 ticket, or the problem-diagnosis or PRD ticket) and log the link.
 - After any change to the design: re-review only what changed (HARD RULE 7), on the same review folder, as a new round in `REVIEW_LOG.md`.
 
-## Step 7 · Learn (every run)
+## Step 7 · Learn and measure (every run)
 
-When the designer disagrees with the agent (a passed check they fail, a finding they reject, a severity they change), add one line to `examples/calibration.md`: the check, what the agent said, what the designer said, and why. Read that file at the start of every run: it is how the agent gets closer to the designers' judgement. At the end, ask the person running you (HARD RULE shape) whether to send those lines as a pull request to this repo.
+1. For each finding the designer agrees or disagrees with (their reply, a ticket comment): `drcheck.py judge <review.json> F<n> agree|reject "<who, when>" "<why>"`. Answers to questions are recorded by `drcheck.py answer`.
+2. `drcheck.py learn <review.json>` adds them to `examples/calibration.jsonl` (agreements too). "Accept all suggestions" replies are not counted as agreement.
+3. `drcheck.py stats` shows, per check, how often designers agree, and which trial checks can leave trial (30 or more cases at 90% or more).
+4. **Each release of this agent:** run `python3 tests/evalrun.py tests/golden/<case>/expected.json <review.json>...` on every test case and write the numbers in CHANGELOG. A drop in what it finds is a regression. Add a case whenever people find a problem the agent missed.
 
 ## When run from Solution to Design
 

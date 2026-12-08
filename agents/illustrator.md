@@ -33,7 +33,7 @@ If a screen helps the decision, add `visual` to the question in the same shape (
 
 ## Screen ids
 
-Use the ids the screen folders use: for a built app, the keys of `flow.json` "screens" (for example `hf3-chat`, `cc64`); for image folders, the file name without `.png`. Never invent an id: list the folder first. Prefer the main-journey screen over a test screen.
+Use the ids the screen folders use: for a built app, the keys of `flow.json` "screens" (for example `hf3-chat`, `cc64`); for image folders, the file name without `.png`. Never invent an id: list the folder first. Prefer the main-journey screen over a test screen. Use single phone screens only: never a wide desktop page of the prototype (several phones side by side) or a canvas screenshot; the checker refuses them because the spot is unreadable.
 
 ## Finish
 

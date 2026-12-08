@@ -8,6 +8,8 @@ Each check has:
 - **how to check**: what evidence settles it;
 - **who decides**: `agent` (measurable, the agent may pass it) or `designer` (a judgement, only a designer passes it). See `decision-rights.md`.
 
+Checks marked **trial** are new: they run and report like any other, but a trial check may not raise a Blocker until designers' answers show it is right at least 9 times in 10 over 30 or more cases (then "trial" is removed). This follows Baymard's rule of shipping a check only after it agrees with human reviewers.
+
 A check is never scored 1 to 5. It is **pass**, **fail** (with a severity), **cannot tell** (with what would settle it), or **for the designer**.
 
 ---
@@ -25,6 +27,8 @@ Review 1 asks one big question: **does this solution, as drawn, solve the proble
 | R1-P3 | Is the **customer** named: who they are, their language, their phone, their situation? | Brief "who the customer is", persona brief. | agent |
 | R1-P4 | Are the **jobs to be done** there: what they want to get done (functional), how they want to feel (emotional), how they want to be seen (social)? | Brief JTBD. Each written as the customer's goal, not as a feature. | agent |
 | R1-P5 | Is the **root cause** stated, and does the brief say which part of the solution answers it? | Diagnosis root cause; brief "how it helps". | agent |
+| R1-P6 | Was the solution **tried with real target customers** (their language, a low-end phone, their situation): at least 5 people, with the tasks and how many finished? | Test notes, recordings or a research summary in the sources. None: `cannot_tell`, and a High question to the designer on whether to test first. (USDS Play 1, GOV.UK Service Standard 1, Google NBU) | agent · trial |
+| R1-P7 | Is there a **measurement plan**: for the goal, the customer action that shows success, the event that records it, started against finished counts, and one guardrail number (for example support calls)? | The brief or the workflow names each part. A goal with no event to measure it is a finding. (Google HEART goals, signals, metrics; USDS Play 12) | agent · trial |
 
 ### B. Does the solution fit the problem? (the most important part)
 
@@ -56,6 +60,7 @@ For **every step** of each main journey, ask the four walkthrough questions. One
 |---|---|---|---|
 | R1-U1 | Are the **standard unusual situations** considered? See the list below. Each must be covered, or out with a reason. | Match the list against the brief's cases. A missing one is a finding. | agent |
 | R1-U2 | In each unusual situation, is the customer told **what happened and what to do next**? | Each case has a message and a next step. | agent |
+| R1-U3 | Before **money moves or anything that cannot be undone** (a payment, a deletion, a handover), does the customer see what will happen (the amount, the result) and get a confirm or an undo; and is a double tap blocked? | Walk every such step in the prototype. (NN/g heuristics 3 and 5: user control, error prevention) | agent · trial |
 
 The standard list: it fails; no internet or slow; wrong input; the customer cancels or leaves midway; they come back later (hours or days); they do it twice; a permission is refused; the other person (partner, engineer, support) does not act; money goes wrong (late, failed, partial); the app is updated or reinstalled midway; two devices or two accounts; the customer cannot read well (needs icons, voice, Hindi).
 
@@ -98,6 +103,7 @@ Review 3 asks: **is what was built exactly what was agreed, complete, correct an
 | R3-C3 | Is **nothing extra** built that nobody agreed? | Each screen traces to an agreed item or a recorded decision. | agent |
 | R3-C4 | Is every **change since Review 1** listed with why, and does it still serve the goal? | The change list. A change that changes the direction goes to the designer. | agent · **designer** (direction changes) |
 | R3-C5 | Is every problem **left open at Review 1** now fixed, or accepted by the designer in writing? | The last Review 1 review's open findings and questions (`design-review/R1-*/review.json`), or the Review 1 page's open items. One still open is a finding at its old severity. | agent |
+| R3-C6 | Are the **measurement events** from Review 1 (R1-P7) in the hand-over, named, with when each fires? | Tech hand-over event list against the measurement plan. (Google HEART; USDS Play 12) | agent · trial |
 
 ### B. Screens are correct
 
@@ -108,6 +114,9 @@ Review 3 asks: **is what was built exactly what was agreed, complete, correct an
 | R3-V3 | Is text **readable**: contrast at least 4.5 to 1, nothing cut off or overlapping, in Hindi and English? | Screens; token pairs from the spec. If it cannot be measured, cannot tell. | agent |
 | R3-V4 | Is the **same thing shown the same way** everywhere (same pattern, same words, same position)? | Compare screens of the same kind. | agent |
 | R3-V5 | Are **loading, empty and error** states there for every screen that loads data? | Screens. | agent |
+| R3-V6 | With the phone's **largest font size** (and 200% where the phone allows), does text still fit: nothing cut, overlapped, or the main button pushed off screen, in Hindi and English? | Screens captured at the largest font scale. None captured: `cannot_tell`, and say how to capture them. (WCAG 1.4.4 via WCAG2Mobile, Android scalable content) | agent · trial |
+| R3-V7 | Does every **tappable item have a screen-reader label**, and does every swipe or drag have a one-tap way too? | `uicheck.py` "no_label" list; screens. (WCAG 4.1.2, 2.5.7; Android accessibility) | agent · trial |
+| R3-V8 | Does it work on a **low-end phone**: fits a 360 dp wide screen with nothing off screen, the last known status shows without internet, and no screen waits long with nothing shown? | `uicheck.py` "offscreen" list at 360 dp; the offline screens; load timing if measured, else `cannot_tell`. (Google Next Billion Users, Building for Billions) | agent · trial |
 
 ### C. Journey and words on the real screens
 
@@ -117,6 +126,7 @@ Review 3 asks: **is what was built exactly what was agreed, complete, correct an
 | R3-J2 | Do **Back, leaving midway and coming back** work sensibly on every screen? | Screens and flow. | agent |
 | R3-W1 | Are the **final words** plain, consistent, with no placeholders or raw codes, and correct Hindi? | Every line on every screen. | agent |
 | R3-W2 | Do the **messages** (chat, push, WhatsApp) follow the message rules? | Message list per event. | agent |
+| R3-W3 | Is the **reading load** low: each message line at most about 15 words, the key word first, each action button pairs an icon or clear verb, and typing replaced by choices where it can be? | `uicheck.py` "long_text" list and word counts per screen; screens. (Google NBU, UNESCO low-literacy guidelines, GOV.UK writing guidelines) | agent · trial |
 
 ### D. Ready to hand over
 
