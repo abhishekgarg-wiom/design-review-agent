@@ -99,9 +99,54 @@ class Painter:
             out.append(f'<div class="step{" broken" if st.get("broken") else ""}">{self.screen(shot, "!" if st.get("broken") else None, size=size)}<div class="sc">{cap}</div>{note}</div>')
         return f'<div class="flow">{"".join(out)}</div>'
 
+    def sketch(self, v):
+        """A rough wireframe of one option: 1 to 3 small phone screens drawn from simple rows.
+        Rows marked "new" are outlined in pink: what this option adds or changes."""
+        scrs = v.get("screens") or []
+        out = []
+        for i, sc in enumerate(scrs):
+            if i:
+                out.append('<div class="sk-arr" aria-hidden="true">&rarr;</div>')
+            if sc.get("kind") == "push" or sc.get("lock"):
+                body = "".join(self._sk_row(r) for r in sc.get("rows", []))
+                cap = f'<div class="sk-cap">{e(sc["cap"])}</div>' if sc.get("cap") else ""
+                out.append(f'<div class="skw"><div class="sk lock"><div class="sk-st">{e(sc.get("time", "10:30"))}</div>{body}</div>{cap}</div>')
+                continue
+            icon = f'<span class="sk-ic">{e(sc["icon"])}</span>' if sc.get("icon") else ""
+            top = f'<div class="sk-top"><span class="sk-back">&larr;</span><b>{e(sc.get("title", ""))}</b>{icon}</div>' if sc.get("title") is not None else ""
+            body = "".join(self._sk_row(r) for r in sc.get("rows", []))
+            cap = f'<div class="sk-cap">{e(sc["cap"])}</div>' if sc.get("cap") else ""
+            out.append(f'<div class="skw"><div class="sk">{top}<div class="sk-b">{body}</div></div>{cap}</div>')
+        return f'<div class="skf">{"".join(out)}</div>'
+
+    @staticmethod
+    def _sk_row(r):
+        t = r.get("t", "t")
+        txt = e(r.get("text", ""))
+        cls = "sk-r sk-" + t + (" new" if r.get("new") else "") + (" gone" if r.get("gone") else "")
+        tone = r.get("tone", "")
+        if t == "field":
+            inner = f'<span class="sk-l">{e(r.get("label",""))}</span><span class="sk-v">{e(r.get("value",""))}</span>'
+        elif t == "row":
+            b = f'<span class="sk-badge {e(r.get("tone","info"))}">{e(r["badge"])}</span>' if r.get("badge") else ""
+            sub = f'<small>{e(r["sub"])}</small>' if r.get("sub") else ""
+            inner = f'<span class="sk-rt"><span>{txt}</span>{sub}</span>{b}<span class="sk-chev">&rsaquo;</span>'
+        elif t == "push":
+            inner = f'<span class="sk-app">{e(r.get("app","Wiom"))}</span><b>{e(r.get("title",""))}</b><span>{txt}</span>'
+        elif t == "badge":
+            inner = f'<span class="sk-badge {e(tone or "info")}">{txt}</span>'
+        elif t == "img":
+            inner = f'<span>{txt or "picture"}</span>'
+        else:
+            inner = txt
+        tag = '<i class="sk-new">this option</i>' if r.get("new") and r.get("tag", True) else ""
+        return f'<div class="{cls}{(" " + e(tone)) if tone and t in ("box","btn","t") else ""}">{inner}{tag}</div>'
+
     def visual(self, v, size="m"):
         if not v or v.get("kind") == "none":
             return ""
+        if v.get("kind") == "sketch":
+            return self.sketch(v)
         if v.get("kind") == "flow":
             body = self.flow(v.get("flow", []))
         else:
@@ -140,5 +185,22 @@ CSS = """
 .step{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}.step .sc{font-size:12.5px;color:#5c5470;text-align:center;max-width:150px}
 .step.broken .scr{outline:3px solid #E5004B;outline-offset:2px}.step .note{font-size:12.5px;font-weight:700;color:#B00020;text-align:center;max-width:150px}
 .arr{flex:none;align-self:center;margin-top:-30px;stroke:#7a6a92}.arr path{stroke:#7a6a92}.arr.bad path{stroke:#E5004B}
+.skf{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;padding:4px 2px 8px}
+.skw{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}
+.sk{flex:none;width:150px;min-height:270px;border:5px solid #1d1726;border-radius:20px;background:#fff;overflow:hidden;font-size:10.5px;line-height:1.3;color:#161021;display:flex;flex-direction:column}
+.sk.lock{background:linear-gradient(#3b3350,#1d1726);color:#fff;padding:8px 6px;gap:6px}.sk-st{text-align:center;font-size:20px;font-weight:300;margin:6px 0}
+.sk-top{display:flex;align-items:center;gap:6px;padding:7px 8px;border-bottom:1px solid #eee;font-size:11px}.sk-top b{flex:1;min-width:0}.sk-ic{border:1px solid #bbb;border-radius:50%;width:18px;height:18px;display:grid;place-items:center;font-size:9px}
+.sk-b{padding:7px;display:flex;flex-direction:column;gap:6px;flex:1}
+.sk-r{position:relative;border-radius:6px}.sk-h{font-size:13px;font-weight:800}.sk-t{color:#5c5470}
+.sk-field{border:1px solid #cfc8da;border-radius:6px;padding:4px 6px;display:flex;flex-direction:column}.sk-l{font-size:9px;color:#7a6a92}.sk-v{font-weight:600}
+.sk-row{display:flex;align-items:center;gap:4px;border-bottom:1px solid #eee;padding:5px 2px}.sk-rt{flex:1;display:flex;flex-direction:column;min-width:0}.sk-rt small{color:#7a6a92;font-size:9.5px}.sk-chev{color:#aaa}
+.sk-badge{display:inline-block;font-size:9px;font-weight:700;border-radius:999px;padding:1px 6px;background:#ECE7FF;color:#4B2BB3;white-space:nowrap}.sk-badge.warn{background:#FEF6D8;color:#8A5A00}.sk-badge.good{background:#E3F6EC;color:#00804A}.sk-badge.bad{background:#FDE7EA;color:#B00020}
+.sk-btn{background:#D9008D;color:#fff;text-align:center;font-weight:700;padding:6px;border-radius:8px;margin-top:auto}.sk-btn.secondary{background:#fff;color:#D9008D;border:1px solid #D9008D;margin-top:0}.sk-btn.disabled{background:#e7e1ee;color:#8b8398}
+.sk-box{background:#ECE7FF;padding:5px 6px}.sk-box.warn{background:#FEF6D8}.sk-box.bad{background:#FDE7EA}.sk-box.good{background:#E3F6EC}
+.sk-push{background:rgba(255,255,255,.92);color:#161021;padding:5px 6px;display:flex;flex-direction:column;border-radius:9px}.sk-app{font-size:8.5px;color:#7a6a92;text-transform:uppercase;letter-spacing:.04em}
+.sk-img{border:1px dashed #cfc8da;color:#8b8398;text-align:center;padding:12px 4px}
+.sk-r.new{outline:2px dashed #D9008D;outline-offset:2px}.sk-new{position:absolute;right:-2px;top:-9px;background:#D9008D;color:#fff;font-style:normal;font-size:8px;font-weight:700;border-radius:999px;padding:0 5px}
+.sk-r.gone{opacity:.45;text-decoration:line-through}
+.sk-cap{font-size:11.5px;color:#5c5470;text-align:center;max-width:150px}.sk-arr{flex:none;align-self:center;font-size:18px;color:#7a6a92;margin-top:-20px}
 .fix{margin-top:12px;display:flex;align-items:center;gap:12px}.fixl{font-size:13px;font-weight:800;color:#00804A}
 """

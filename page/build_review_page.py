@@ -215,28 +215,41 @@ def build(r):
 <p class="mute small">The customer, the problem, the goal and the jobs are on <a href="#" data-tabl="x">The project</a>.</p>
 <details class="srcs"><summary class="mute small">Reviewed: {e(r.get("version"))} · {e(r.get("reviewed_at",""))} · {len(r.get("sources", []))} sources</summary><ul class="small mute">{"".join(f"<li>{e(s.get('name',''))}{(' (' + e(s.get('ref','')) + ')') if s.get('ref') else ''}</li>" for s in r.get("sources", []))}</ul></details>'''
 
-    # Decisions
+    # Decisions: each option drawn (a rough sketch or the real screen) so it can be compared by eye, then the table
     qs = []
     for q in r["questions"]:
+        sugk = q["suggested"]
         rows = "".join(
-            f'<tr><th>{lab}</th>' + "".join(f"<td>{e(o.get(key))}</td>" for o in q["options"]) + "</tr>"
+            f'<tr><th>{lab}</th>' + "".join(f'<td class="{"sug" if o["key"] == sugk else ""}">{e(o.get(key))}</td>' for o in q["options"]) + "</tr>"
             for lab, key in [("Goal", "goal"), ("Customer effort", "customer_effort"), ("Risk", "risk"), ("Team effort", "team_effort")])
-        head = "".join(
-            f'<th class="{"sug" if o["key"] == q["suggested"] else ""}"><label><input type="radio" name="{e(q["id"])}" value="{e(o["key"])}" {"checked" if o["key"] == q["suggested"] else ""}> {e(o["key"])}. {e(clean_label(o["label"]))}{" <em>(suggested)</em>" if o["key"] == q["suggested"] else ""}</label></th>'
-            for o in q["options"])
+        head = "".join(f'<th class="{"sug" if o["key"] == sugk else ""}">{e(o["key"])}{" · suggested" if o["key"] == sugk else ""}</th>' for o in q["options"])
+        cards = []
+        for o in q["options"]:
+            ov = P.visual(o.get("visual"), size="s") if o.get("visual") else ""
+            is_s = o["key"] == sugk
+            tag = ' <em class="sgt">Suggested</em>' if is_s else ""
+            pic = f'<span class="ocv">{ov}</span>' if ov else ""
+            cards.append(f'<label class="oc{" sug" if is_s else ""}"><span class="och"><input type="radio" name="{e(q["id"])}" value="{e(o["key"])}"> <b>{e(o["key"])}.</b> {e(clean_label(o["label"]))}{tag}</span>{pic}</label>')
         about = q.get("about", "")
         qv = P.visual(q.get("visual"), size="s") if q.get("visual") else ""
-        qs.append(f'''<div class="q" id="{e(q["id"])}"><div class="qh"><b>{e(q["id"])}</b> {e(q["text"])}</div><div class="qb{' hasv' if qv else ''}">{f'<div class="qv">{qv}</div>' if qv else ''}
-<div class="scroll"><table class="opt"><tr><th></th>{head}</tr>{rows}</table></div></div>
-<p class="why"><b>Why:</b> {e(q["why"])}</p>{f'<details class="bg"><summary>How we got here</summary><p>{e(q["background"])}</p></details>' if q.get("background") else ''}<p class="mute small">This settles: {e(titles.get(about, "") or about)}{" · for: " + e(q.get("for")) if q.get("for") and q.get("for") != "designer" else ""}</p></div>''')
-    reply = f'''<div class="reply"><h3>Your reply</h3><p class="mute">Pick your answers above (the suggested ones are already picked) and make your call on any problem in Problems found. Then copy this and paste it as a comment on the review ticket in Linear, or send it to the agent. Your calls on problems are included.</p>
-<label class="ap"><input type="radio" name="_sign" value="Approve" {"checked" if r["verdict"] == "ready_to_sign" else ""}> Approve</label>
-<label class="ap"><input type="radio" name="_sign" value="Approve after the High items are fixed" {"checked" if r["verdict"] == "changes_needed" else ""}> Approve after the High items are fixed</label>
-<label class="ap"><input type="radio" name="_sign" value="Changes needed" {"checked" if r["verdict"] == "blocked" else ""}> Changes needed</label>
+        today = f'<div class="qv"><div class="mute small">The screen today</div>{qv}</div>' if qv else ""
+        bg = f'<details class="bg"><summary>How we got here</summary><p>{e(q["background"])}</p></details>' if q.get("background") else ""
+        forw = " · for: " + e(q.get("for")) if q.get("for") and q.get("for") != "designer" else ""
+        qs.append(f'''<div class="q act" id="{e(q["id"])}" data-q="{e(q["id"])}"><span class="actp">Your decision</span><div class="qh"><b>{e(q["id"])}</b> {e(q["text"])}</div>{today}
+<div class="ocs">{"".join(cards)}</div>
+<details class="cmp" open><summary>Compare the options</summary><div class="scroll"><table class="opt"><tr><th></th>{head}</tr>{rows}</table></div></details>
+<p class="why"><b>Why {e(sugk)}:</b> {e(q["why"])}</p>{bg}<p class="mute small">This settles: {e(titles.get(about, "") or about)}{forw}</p></div>''')
+    sug_sign = ' <em class="sgt">Suggested</em>'
+    reply = f'''<div class="reply act" id="signbox" data-q="_sign"><span class="actp">Your sign-off</span><h3>Your sign-off</h3><p class="mute">Pick your sign-off. Your answers above and your calls in Problems found are added to your reply. Copy it from the bar at the bottom of any tab, and paste it as a comment on the review ticket in Linear, or send it to the agent.</p>
+<label class="ap"><input type="radio" name="_sign" value="Approve"> Approve{sug_sign if r["verdict"] == "ready_to_sign" else ""}</label>
+<label class="ap"><input type="radio" name="_sign" value="Approve after the High items are fixed"> Approve after the High items are fixed{sug_sign if r["verdict"] == "changes_needed" else ""}</label>
+<label class="ap"><input type="radio" name="_sign" value="Changes needed"> Changes needed{sug_sign if r["verdict"] == "blocked" else ""}</label>
 <textarea id="note" placeholder="Anything to change? (optional)"></textarea>
-<pre id="out"></pre><button id="copy" type="button">Copy my reply</button> <span id="st" role="status"></span></div>
-<div class="dock" id="dock"><span id="dockt"></span><button type="button" id="copy2">Copy my reply</button></div>'''
-    decisions = ("".join(qs) if qs else '<p class="mute">Nothing for you to decide. Check the problems, then sign.</p>') + reply
+<pre id="out"></pre><button id="copy" type="button">Copy my reply</button> <span id="st" role="status"></span></div>'''
+    guide_d = ('<div class="guide"><b>What you do here:</b> pick A, B or C for each question. Each option is drawn roughly so you can compare them; '
+               'the parts outlined in pink dashes are what that option adds. The suggested one is marked. Then pick your sign-off at the end.'
+               ' <button type="button" class="ghost" id="acceptall">Take every suggested answer</button></div>')
+    decisions = guide_d + ("".join(qs) if qs else '<p class="mute">Nothing for you to decide. Check the problems, then sign.</p>') + reply
 
     # Problems: picture first, two short lines, detail folded
     fl = []
@@ -260,10 +273,21 @@ def build(r):
             call = (f'<div class="call" data-fid="{nm}" data-what="{e(short(f["what"]))}"><span class="cl">Your call</span>'
                     + "".join(f'<label><input type="radio" name="call-{nm}" value="{v}"> {t}</label>' for v, t in (("Fix it", "Fix it"), ("Won't fix", "Won't fix"), ("Not a problem", "Not a problem")))
                     + f'<textarea class="cw" rows="2" hidden placeholder="Why? One line, saved with the review. For example: for the customer, the engineer and Wiom are the same."></textarea></div>')
+        elif st == "open":
+            nm = e(f["id"])
+            own_full = f.get("owner") or "the owner"
+            own = own_full.split(" (")[0].split(",")[0]
+            msg = f.get("owner_msg") or (f.get("what", "") + " " + f.get("suggestion", "")).strip()
+            opts = (("Send", "Send to " + own), ("Don't send", "Don't send"), ("Not a problem", "Not a problem"))
+            call = (f'<div class="call own" data-fid="{nm}" data-own="{e(own)}" data-what="{e(short(f["what"]))}"><span class="cl">Your call · for {e(own_full)}</span>'
+                    + "".join(f'<label><input type="radio" name="call-{nm}" value="{v}"> {e(t)}</label>' for v, t in opts)
+                    + f'<label class="cml" hidden>Message to {e(own)} (edit if you like)</label><textarea class="cm" rows="3" hidden data-def="{e(msg)}">{e(msg)}</textarea>'
+                    + '<textarea class="cw" rows="2" hidden placeholder="Why? One line, saved with the review."></textarea></div>')
         elif st == "accepted" and f.get("accepted_by"):
             call = f'<p class="said"><b>Decided:</b> {e(f["accepted_by"])}</p>'
         kind = "fixed" if st != "open" else f["decider"]
-        fl.append(f'''<article data-k="{kind}" class="pc{' done' if st != 'open' else ''}{' other' if f['decider']=='other' else ''}{' wide' if (f.get('visual') or {}).get('kind')=='flow' else ''}" id="{e(f["id"])}">
+        actcls = " act" if call and st == "open" else ""
+        fl.append(f'''<article data-k="{kind}" class="pc{actcls}{' done' if st != 'open' else ''}{' other' if f['decider']=='other' else ''}{' wide' if (f.get('visual') or {}).get('kind')=='flow' else ''}" id="{e(f["id"])}">
 <div class="pv">{vis or '<div class="novis">No screen shows this: it is about the plan, not a screen.</div>'}</div>
 <div class="pt"><div class="ph1">{state}{chip(sl, sf, sb)} <span class="mute small">{e(dec)} · {e(f["id"])}{" · fix " + e(f["due"]) if f.get("due") and st == "open" else ""}{" · confirmed " + e(f["confirms"]) if f.get("confirms") else ""}</span>{' <span class="chip" style="color:#4B2BB3;background:#ECE7FF">New check</span>' if f.get("check") in TRIAL else ""}<label class="seen"><input type="checkbox" data-seen="{e(f["id"])}"> Looked at</label></div>
 <h3 class="pw">{e(f["what"])}</h3>{matters(f)}<p class="py">{e(f["why"])}</p>{try_it(f, r)}{f'<p class="pf"><b>Fix:</b> {e(f["suggestion"])}</p>' if f.get("suggestion") else ''}{call}{more}</div></article>''')
@@ -271,7 +295,10 @@ def build(r):
              ("agent", "Agent checked", sum(1 for f in open_f if f["decider"] == "agent")), ("other", "For others", n_other),
              ("fixed", "Closed", sum(1 for f in r["findings"] if f.get("status") in ("fixed", "accepted")))]
     bar = '<div class="fbar">' + "".join(f'<button type="button" class="fb" data-f="{k}" aria-pressed="{str(k == "all").lower()}">{t} ({n})</button>' for k, t, n in kinds if n or k == "all") + f'<span class="prog" id="prog"></span></div>'
-    problems = (bar + "".join(fl)) if fl else '<p class="mute">No problems found.</p>'
+    guide_p = ('<div class="guide"><b>What you do here:</b> every problem with a pink <b>Your call</b> box needs your call. '
+               "Your own problems: Fix it, Won't fix or Not a problem (one line of reason for the last two). "
+               "Problems for the PM or another team: Send to them (edit the message if you like), Don't send, or Not a problem.</div>")
+    problems = (guide_p + bar + "".join(fl)) if fl else '<p class="mute">No problems found.</p>'
 
     # Checks by area
     groups = {}
@@ -287,15 +314,25 @@ def build(r):
         ck.append(f'<h3 class="area">{e(AREAS.get(a, a))} <span class="mute small">{ok} of {len(cs)} passed</span></h3><div class="scroll"><table class="ck">{rows}</table></div>')
     checks = "".join(ck)
 
+    by_owner = {}
+    for f in open_f:
+        if f["decider"] == "other":
+            by_owner.setdefault(f.get("owner") or "Another owner", []).append(f)
     oc = []
+    for own, fs in by_owner.items():
+        items = "".join(f'<li><a href="#{e(f["id"])}" data-go="{e(f["id"])}">{e(f["what"])}</a> <span class="ostate" data-of="{e(f["id"])}"></span></li>' for f in fs)
+        oc.append(f'<div class="card"><h3>For {e(own)}</h3><ul>{items}</ul></div>')
     for o in r.get("for_others", []):
-        d = f'<p class="mute small">Draft message: {e(o["draft"])}</p>' if o.get("draft") else ""
-        oc.append(f'<div class="card"><h3>For {e(o.get("to"))}</h3><p>{e(o.get("what"))}</p>{d}</div>')
-    others = "".join(oc) or '<p class="mute">Nothing for other people.</p>'
+        if not any(o.get("to", "").split(" ")[0] in own for own in by_owner):
+            oc.append(f'<div class="card"><h3>For {e(o.get("to"))}</h3><p>{e(o.get("what"))}</p></div>')
+    others = ('<div class="guide"><b>What you do here:</b> these are for other people and never block your sign-off. '
+              "Tap an item to make your call on it in Problems found: Send, Don't send or Not a problem. When you say \"post it\", "
+              'the agent posts one comment on the review ticket, tagging each owner with the items you chose to send.</div>'
+              + ("".join(oc) or '<p class="mute">Nothing for other people.</p>'))
 
     qids = json.dumps([q["id"] for q in r["questions"]])
     terms_js = json.dumps([{"term": t["term"], "means": t["means"]} for t in ctx.get("terms") or []], ensure_ascii=False).replace("</", "<\\/")
-    title = f'{rev_name}: {r["title"]}'
+    title = f'Design review: {r["title"]} ({"Review 1" if r["review"] == "R1" else "Review 3"})'
     return f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}</title>
 <style>
 :root{{--ink:#161021;--mute:#5c5470;--line:#e7e1ee;--card:#faf7fc;--pink:#D9008D;--pinks:#FFE3F4;--lav:#F7F3FA}}
@@ -357,19 +394,39 @@ details.bg{{margin:4px 0 0;font-size:14px;color:var(--mute)}}details.bg summary{
 .mat{{margin:0 0 8px;font-size:14px;background:var(--lav);border-radius:8px;padding:6px 10px}}
 
 @media(max-width:760px){{.pc{{grid-template-columns:minmax(0,1fr)}}}}
+.guide{{background:#FFF5FB;border:1px solid #F5B8DD;border-radius:12px;padding:10px 14px;margin:0 0 16px;font-size:14.5px}}.guide b{{color:var(--pink)}}
+.ghost{{font:inherit;font-size:14px;font-weight:700;border:1.5px solid var(--pink);color:var(--pink);background:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;min-height:40px;margin-left:6px}}
+.act{{position:relative;border:2px solid var(--pink)!important;box-shadow:0 0 0 4px #FFE3F4;padding-top:26px!important;margin-top:18px}}
+.actp{{position:absolute;top:-12px;left:14px;background:var(--pink);color:#fff;font-size:12px;font-weight:800;letter-spacing:.03em;border-radius:999px;padding:3px 11px;text-transform:uppercase}}
+.act.done1{{border-color:#00A35A!important;box-shadow:0 0 0 4px #E3F6EC}}.act.done1 .actp{{background:#00804A}}
+.pc.act.done1{{opacity:.75}}
+.act .call{{border:2px solid var(--pink);background:#FFF5FB;border-style:solid}}.act.done1 .call{{border-color:#00A35A;background:#F1FBF5}}
+.call .cml{{flex-basis:100%;font-size:13px;font-weight:700;color:var(--mute);margin-top:6px}}.call textarea.cm{{flex-basis:100%;margin:2px 0 0}}
+.flash{{animation:fl 1.6s}}@keyframes fl{{0%,60%{{box-shadow:0 0 0 8px rgba(217,0,141,.35)}}100%{{}}}}
+.ocs{{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 10px}}
+.oc{{flex:1 0 220px;max-width:520px;border:2px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:8px;background:#fff}}
+.oc:hover{{border-color:#F5B8DD}}.oc.sug{{background:#FFFAFD}}.oc.picked{{border-color:var(--pink);box-shadow:0 0 0 3px #FFE3F4}}.act.done1 .oc.picked{{border-color:#00A35A;box-shadow:0 0 0 3px #E3F6EC}}
+.och{{font-size:15px;line-height:1.35}}.och input{{width:18px;height:18px;vertical-align:-3px;accent-color:var(--pink)}}.ocv{{display:block}}
+.sgt{{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:var(--pink);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}}
+details.cmp summary{{cursor:pointer;font-weight:700;font-size:14px;color:var(--mute);margin:6px 0}}.opt td.sug{{background:#FFFAFD}}
+nav .todo{{font-size:11px;font-weight:800;background:var(--pink);color:#fff;border-radius:999px;padding:1px 7px;margin-left:4px}}nav .todo:empty{{display:none}}nav .todo.ok{{background:#00804A}}nav button[aria-selected=true] .todo{{background:#fff;color:var(--pink)}}nav button[aria-selected=true] .todo.ok{{color:#00804A}}
+.dock .dl{{display:flex;flex-direction:column;min-width:0;flex:1}}#dockh{{font-size:14px;color:var(--pink)}}.dock.alldone #dockh{{color:#00804A}}.dock .ghost{{flex:none}}
+.ostate{{font-size:12.5px;font-weight:700;color:var(--mute)}}
 {VCSS}{P.style()}.ck td{{border-top:1px solid var(--line);padding:9px 8px;vertical-align:top;font-size:14px}}.ck td:first-child{{width:110px}}
 </style></head><body>
 <header><div class="eyebrow">Design review · {e(rev_name)}</div><h1>{e(r["title"])}</h1><p class="mute">{e(r["app"])} · {e(r["version"])}{f' · <a href="{e(r["prototype_url"])}" target="_blank" rel="noopener">Open the prototype ↗</a>' if r.get("prototype_url") else ""}</p></header>
 <nav><div role="tablist">
-<button role="tab" aria-selected="true" data-t="x">1. The project</button><button role="tab" data-t="s">2. Summary</button><button role="tab" data-t="d">3. Your decisions ({len(r["questions"])})</button>
-<button role="tab" data-t="p">4. Problems found ({len(open_f)})</button><button role="tab" data-t="c">Checked by the agent ({len(passed)})</button><button role="tab" data-t="o">For other people ({len(r.get("for_others", []))})</button></div></nav>
+<button role="tab" aria-selected="true" data-t="x">1. The project</button><button role="tab" data-t="s">2. Summary</button><button role="tab" data-t="d">3. Your decisions <span class="todo" id="td-d"></span></button>
+<button role="tab" data-t="p">4. Problems found <span class="todo" id="td-p"></span></button><button role="tab" data-t="o">For other people <span class="todo" id="td-o"></span></button><button role="tab" data-t="c">Checked by the agent ({len(passed)})</button></div></nav>
 <main>
 <section id="x">{project_tab(r, ctx, open_f)}</section><section id="s" hidden>{summary}</section><section id="d" hidden>{decisions}</section><section id="p" hidden>{problems}</section>
 <section id="c" hidden><p class="mute">Every check, its result and its evidence. Passed checks were measured by the agent; you do not need to redo them.</p>{checks}</section>
-<section id="o" hidden><p class="mute">These are for other people. They do not block your sign-off.</p>{others}</section>
+<section id="o" hidden>{others}</section>
 </main>
+<div class="dock" id="dock"><div class="dl"><b id="dockh">Your to-do</b><span id="dockt"></span></div><button type="button" class="ghost" id="dnext">Next to do</button><button type="button" id="copy2">Copy my reply</button></div>
 <script>
-const tabs=document.querySelectorAll('nav button');tabs.forEach(b=>b.onclick=()=>{{tabs.forEach(x=>x.setAttribute('aria-selected',x===b));document.body.classList.toggle('ond',b.dataset.t==='d'||b.dataset.t==='p');document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.t);scrollTo(0,0)}});
+document.body.classList.add('ond');
+const tabs=document.querySelectorAll('nav button');tabs.forEach(b=>b.onclick=()=>{{tabs.forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.t);scrollTo(0,0)}});
 {{const m=location.hash.match(/^#t=(\w)/);if(m){{const b=document.querySelector('nav button[data-t='+m[1]+']');if(b)setTimeout(()=>b.click(),0)}}}}
 document.querySelectorAll('[data-tab],[data-tabl]').forEach(b=>b.onclick=ev=>{{ev.preventDefault();document.querySelector('nav button[data-t='+(b.dataset.tab||b.dataset.tabl)+']').click()}});
 document.querySelectorAll('[data-go]').forEach(a=>a.onclick=ev=>{{ev.preventDefault();document.querySelector('nav button[data-t=p]').click();const t=document.getElementById(a.dataset.go);if(t){{t.scrollIntoView({{behavior:'smooth',block:'start'}});t.style.outline='3px solid #D9008D';setTimeout(()=>t.style.outline='',1600)}}}});
@@ -386,19 +443,43 @@ const N=[],SEEN=new WeakMap();while(W.nextNode())N.push(W.currentNode);N.forEach
 document.addEventListener('click',ev=>{{const x=ev.target.closest('.tm');document.querySelectorAll('.tm.on').forEach(y=>{{if(y!==x)y.classList.remove('on')}});if(x)x.classList.toggle('on')}})}})();
 const CK='dr-call-'+location.pathname+document.title;let calls={{}};try{{calls=JSON.parse(localStorage.getItem(CK)||'{{}}')}}catch(x){{}}
 function saveCalls(){{try{{localStorage.setItem(CK,JSON.stringify(calls))}}catch(x){{}}}}
-document.querySelectorAll('.call').forEach(d=>{{const id=d.dataset.fid,ta=d.querySelector('textarea'),c=calls[id]||{{}};
-if(c.v){{const i=d.querySelector('input[value="'+c.v+'"]');if(i)i.checked=true}}ta.value=c.w||'';ta.hidden=!c.v||c.v==='Fix it';
-d.querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{{calls[id]={{v:i.value,w:ta.value}};ta.hidden=i.value==='Fix it';if(!ta.hidden)ta.focus();saveCalls();upd()}}));
-ta.oninput=()=>{{calls[id]=Object.assign(calls[id]||{{}},{{w:ta.value}});saveCalls();upd()}}}});
-function callLines(){{const L=[];document.querySelectorAll('.call').forEach(d=>{{const c=calls[d.dataset.fid];if(!c||!c.v)return;const w=(c.w||'').trim().replace(/\s+/g,' ');
-const need=c.v!=='Fix it'&&w.split(' ').length<3;d.classList.toggle('need',need);L.push(d.dataset.fid+' '+c.v+' ('+d.dataset.what+')'+(c.v==='Fix it'?'':': '+(need?'[reason needed]':w)))}});return L}}
+document.querySelectorAll('.call').forEach(d=>{{const id=d.dataset.fid,ta=d.querySelector('.cw'),cm=d.querySelector('.cm'),cml=d.querySelector('.cml'),c=calls[id]||{{}};
+if(c.v){{const i=d.querySelector('input[value="'+c.v+'"]');if(i)i.checked=true}}ta.value=c.w||'';if(cm&&c.m)cm.value=c.m;
+function show(v){{const own=!!cm;ta.hidden=!v||v==='Fix it'||v==='Send';if(cm){{cm.hidden=v!=='Send';cml.hidden=v!=='Send'}}}}show(c.v);
+d.querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{{calls[id]=Object.assign(calls[id]||{{}},{{v:i.value,w:ta.value}});show(i.value);if(!ta.hidden)ta.focus();saveCalls();upd()}}));
+ta.oninput=()=>{{calls[id]=Object.assign(calls[id]||{{}},{{w:ta.value}});saveCalls();upd()}};
+if(cm)cm.oninput=()=>{{calls[id]=Object.assign(calls[id]||{{}},{{m:cm.value}});saveCalls();upd()}}}});
+const one=x=>(x||'').trim().replace(/\s+/g,' ');
+function callDone(d){{const c=calls[d.dataset.fid];if(!c||!c.v)return false;if(c.v==='Fix it'||c.v==='Send')return true;return one(c.w).split(' ').length>=3}}
+function callLines(){{const L=[];document.querySelectorAll('.call').forEach(d=>{{const c=calls[d.dataset.fid];if(!c||!c.v)return;const w=one(c.w);const cm=d.querySelector('.cm');
+const need=!callDone(d);d.classList.toggle('need',need);
+if(c.v==='Send'){{L.push(d.dataset.fid+' Send to '+d.dataset.own+': '+one(cm?cm.value:''));return}}
+L.push(d.dataset.fid+' '+c.v+' ('+d.dataset.what+')'+(c.v==='Fix it'?'':': '+(need?'[reason needed]':w)))}});return L}}
 const Q={qids},out=document.getElementById('out');
 function text(){{const p=Q.map(q=>{{const c=document.querySelector('input[name="'+q+'"]:checked');return c?q+' '+c.value:''}}).filter(Boolean);
 const s=document.querySelector('input[name=_sign]:checked'),n=document.getElementById('note').value.trim();
 return [s?s.value:'',p.length?p.join(', '):'',...callLines(),n?'Change: '+n:''].filter(Boolean).join('\\n')}}
-function upd(){{const t=text();out.textContent=t;const d=document.getElementById('dockt');if(d)d.textContent=t.replace(/\\n/g,' · ')}}document.addEventListener('change',upd);document.getElementById('note').oninput=upd;upd();
+function todo(){{const qd=[...document.querySelectorAll('.q[data-q]')],qn=qd.filter(q=>!q.querySelector('input:checked'));
+const sg=!document.querySelector('input[name=_sign]:checked');
+const pc=[...document.querySelectorAll('.call:not(.own)')],pn=pc.filter(d=>!callDone(d));const oc=[...document.querySelectorAll('.call.own')],on=oc.filter(d=>!callDone(d));
+qd.forEach(q=>{{const k=q.querySelector('input:checked');q.classList.toggle('done1',!!k);const p=q.querySelector('.actp');if(p)p.textContent=k?'Decided: '+k.value:'Your decision';q.querySelectorAll('.oc').forEach(o=>o.classList.toggle('picked',!!o.querySelector('input:checked')))}});
+const sb=document.getElementById('signbox');if(sb){{sb.classList.toggle('done1',!sg);sb.querySelector('.actp').textContent=sg?'Your sign-off':'Signed: '+document.querySelector('input[name=_sign]:checked').value}}
+[...pc,...oc].forEach(d=>{{const a=d.closest('article');const ok=callDone(d);if(a)a.classList.toggle('done1',ok);const c=calls[d.dataset.fid];const st=document.querySelector('[data-of="'+d.dataset.fid+'"]');if(st)st.textContent=ok?'· '+c.v:'· to decide'}});
+const set=(id,n,all)=>{{const el=document.getElementById(id);if(el){{el.textContent=n?n+' to do':(all?'done':'');el.className='todo'+(n?'':' ok')}}}};
+set('td-d',qn.length+(sg?1:0),qd.length);set('td-p',pn.length+on.length,pc.length+oc.length);set('td-o',on.length,oc.length);
+const parts=[];if(qn.length)parts.push(qn.length+' question'+(qn.length>1?'s':''));if(pn.length)parts.push(pn.length+' of your problems');if(on.length)parts.push(on.length+' owner item'+(on.length>1?'s':''));if(sg)parts.push('sign-off');
+TODO=[...qn,...pn.map(d=>d.closest('article')),...on.map(d=>d.closest('article')),...(sg?[sb]:[])];
+document.getElementById('dockh').textContent=parts.length?'To do: '+parts.join(' · '):'All done: copy your reply';
+document.getElementById('dnext').hidden=!parts.length;document.getElementById('dock').classList.toggle('alldone',!parts.length)}}
+let TODO=[];
+document.getElementById('dnext').onclick=()=>{{const t=TODO[0];if(!t)return;const sec=t.closest('section');const b=document.querySelector('nav button[data-t='+sec.id+']');if(sec.hidden)b.click();document.querySelectorAll('.fb[data-f=all]').forEach(x=>x.click());setTimeout(()=>{{t.scrollIntoView({{behavior:'smooth',block:'center'}});t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),1600)}},50)}};
+const AK='dr-ans-'+location.pathname+document.title;let ans={{}};try{{ans=JSON.parse(localStorage.getItem(AK)||'{{}}')}}catch(x){{}}
+Object.entries(ans).forEach(([k,v])=>{{const i=document.querySelector('input[name="'+k+'"][value="'+v+'"]');if(i)i.checked=true}});
+document.addEventListener('change',ev=>{{const i=ev.target;if(i.type==='radio'&&(Q.includes(i.name)||i.name==='_sign')){{ans[i.name]=i.value;try{{localStorage.setItem(AK,JSON.stringify(ans))}}catch(x){{}}}}}});
+const aa=document.getElementById('acceptall');if(aa)aa.onclick=()=>{{document.querySelectorAll('.q[data-q]').forEach(q=>{{if(q.querySelector('input:checked'))return;const s=q.querySelector('.oc.sug input');if(s){{s.checked=true;ans[s.name]=s.value}}}});try{{localStorage.setItem(AK,JSON.stringify(ans))}}catch(x){{}}upd()}};
+function upd(){{const t=text();out.textContent=t;todo()}}document.addEventListener('change',upd);document.getElementById('note').oninput=upd;upd();
 document.getElementById('copy2').onclick=()=>document.getElementById('copy').click();
-function say(x){{document.getElementById('st').textContent=x;const d=document.getElementById('dockt');if(d){{d.textContent=x;setTimeout(upd,3500)}}}}
+function say(x){{document.getElementById('st').textContent=x;const d=document.getElementById('dockt');if(d){{d.textContent=x;setTimeout(()=>{{d.textContent=''}},3500)}}}}
 document.getElementById('copy').onclick=()=>{{const t=text();if(t.includes('[reason needed]')){{say('Add a reason to each Won\\'t fix or Not a problem first.');return}}navigator.clipboard.writeText(t).then(()=>say('Copied. Paste it as a comment on the review ticket.'),()=>{{const r=document.createRange();r.selectNodeContents(out);getSelection().removeAllRanges();getSelection().addRange(r);say('Selected. Press Cmd+C or Ctrl+C.')}})}};
 </script></body></html>'''
 

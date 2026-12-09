@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.7 · 2026-12-09 · See the options, know what to do
+
+On the STA-128 Review 1 the designer could not tell what a question asked without seeing the screens, missed the copy bar on Problems found, and had no way to give feedback on the PM's items.
+- **Every option drawn:** each option of a designer question has its own picture, side by side above the table: the real screen when the prototype has it, otherwise a rough sketch (small phones built from rows; what the option adds is outlined in pink dashes, what it removes is struck through). The checker refuses a designer question whose options are not drawn, unless it says why no screen can show them.
+- **Act here:** every place that needs the designer (each question, each problem's call, the sign-off) is outlined in pink with a "Your decision" or "Your call" tag that turns green when done. Each tab opens with "What you do here". Answers are no longer pre-picked; "Take every suggested answer" does it in one tap.
+- **To-do bar on every tab:** what is left ("To do: 3 questions · 2 owner items · sign-off"), "Next to do" jumps to it, and Copy my reply. Tabs show how many are left. Answers are remembered in the browser.
+- **Feedback to other owners:** each item for the PM or another team has Send to <owner> (with the drafted message, editable) · Don't send · Not a problem. `drcheck.py reply` records it; `drcheck.py owners` writes one ticket comment tagging each owner with the items sent, posted only on "post it".
+- Self-test covers option pictures, sketches and owner calls.
+
 ## v1.6 · 2026-12-08 · Easy to grab
 
 The designer found parts of the Review 1 page hard to follow: long questions full of history, insider words, long cards, file names.

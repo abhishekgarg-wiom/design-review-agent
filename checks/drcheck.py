@@ -16,6 +16,7 @@ Usage:
   drcheck.py judge <review.json> <Fid> agree|accept|reject "<who, when>" ["why"]   record the designer's view of a finding
   drcheck.py reply <review.json> <reply.txt> "<who>"   record a designer's whole reply from the review page
                                          (sign-off, Q answers, per-problem calls), then add it to calibration
+  drcheck.py owners <review.json> [out.md]   one ticket comment for the owners: the items the designer chose to send
   drcheck.py learn <review.json> [calibration.jsonl]   add the designer's answers and views to the calibration records
   drcheck.py stats [calibration.jsonl]   how often designers agree, per check; which trial checks can leave trial
 """
@@ -157,8 +158,16 @@ def wide_image(path):
 def check_visual(v, where, scr):
     errs = []
     kind = v.get("kind")
-    if kind not in ("screen", "flow", "none"):
-        return [f"{where}: visual.kind must be screen, flow or none"]
+    if kind not in ("screen", "flow", "none", "sketch"):
+        return [f"{where}: visual.kind must be screen, flow, sketch or none"]
+    if kind == "sketch":
+        sc = v.get("screens") or []
+        if not 1 <= len(sc) <= 3:
+            errs.append(f"{where}: a sketch shows 1 to 3 small screens")
+        for x in sc:
+            if not x.get("rows"):
+                errs.append(f"{where}: each sketch screen needs rows (what is on it)")
+        return errs
     if kind == "none":
         if not str(v.get("why", "")).strip():
             errs.append(f"{where}: visual is none, so say why no screen can show it")
@@ -388,6 +397,12 @@ def validate(r):
         errs += plain_problems(q.get("text", ""), f"question {qid}")
         if q.get("visual"):
             errs += check_visual(q["visual"], f"question {qid}", scr)
+        has_ov = [bool(o.get("visual")) for o in opts]
+        for o in opts:
+            if o.get("visual"):
+                errs += check_visual(o["visual"], f"question {qid} option {o.get('key')}", scr)
+        if q.get("for", "designer") == "designer" and not all(has_ov) and not str(q.get("visual_why", "")).strip():
+            errs.append(f"question {qid}: draw each option (options[].visual: a rough sketch or the real screen) so the designer can compare them by eye, or say in visual_why why no screen can show it")
 
     nums = [q.get("id") for q in r["questions"]]
     if nums != [f"Q{i}" for i in range(1, len(nums) + 1)]:
@@ -557,14 +572,33 @@ def cmd_reply(path, reply_file, who):
     when = datetime.date.today().isoformat()
     errs, done = [], []
     for line in [l.strip() for l in text.splitlines() if l.strip()]:
+        mo = re.match(r"^(F\d+)\s+(send(?: to [^:]+)?|don.?t send)\b(?:\s*\([^)]*\))?\s*:?\s*(.*)$", line, re.I)
+        if mo:
+            fid, act, body = mo.group(1), mo.group(2).lower(), mo.group(3).strip()
+            f = next((f for f in r["findings"] if f["id"] == fid), None)
+            if not f:
+                errs.append(f"{fid}: no such problem"); continue
+            if f["decider"] != "other":
+                errs.append(f"{fid}: this one is yours: Fix it, Won't fix or Not a problem"); continue
+            if act.startswith("send"):
+                if len(body.split()) < 3:
+                    errs.append(f"{fid}: Send needs the message"); continue
+                f["owner_call"] = {"call": "send", "message": body, "who": who, "date": when}
+                done.append(f"{fid} send")
+            else:
+                if len(body.split()) < 3:
+                    errs.append(f"{fid}: Don't send needs a reason (a few words)"); continue
+                f["owner_call"] = {"call": "dont", "why": body, "who": who, "date": when}
+                done.append(f"{fid} don't send")
+            continue
         m = re.match(r"^(F\d+)\s+(fix it|fix|won.?t fix|not a problem)\b(?:\s*\([^)]*\))?\s*:?\s*(.*)$", line, re.I)
         if m:
             fid, call, why = m.group(1), CALLS.get(m.group(2).lower().replace("\u2019", "'"), "wont"), m.group(3).strip()
             f = next((f for f in r["findings"] if f["id"] == fid), None)
             if not f:
                 errs.append(f"{fid}: no such problem"); continue
-            if f["decider"] == "other":
-                errs.append(f"{fid}: this is for {f.get('owner') or 'another owner'}, not the designer; ask them"); continue
+            if f["decider"] == "other" and call != "no":
+                errs.append(f"{fid}: this is for {f.get('owner') or 'another owner'}; answer Send, Don't send or Not a problem"); continue
             if call != "fix" and len(why.split()) < 3:
                 errs.append(f"{fid}: {m.group(2)} needs a reason (a few words)"); continue
             if call == "fix":
@@ -595,6 +629,30 @@ def cmd_reply(path, reply_file, who):
     json.dump(r, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("recorded: " + "; ".join(done) + f" · verdict now {r['verdict']}")
     cmd_learn(path)
+
+
+def cmd_owners(path, out=None):
+    """Write one ticket comment for the owners: the items the designer chose to send, grouped by owner, each owner tagged.
+
+    Posted on the review ticket only when the person running the agent says "post it".
+    """
+    r = json.load(open(path, encoding="utf-8"))
+    groups = {}
+    for f in r["findings"]:
+        oc = f.get("owner_call") or {}
+        if f.get("decider") == "other" and f.get("status", "open") == "open" and oc.get("call") == "send":
+            own = (f.get("owner") or "Owner").split(" (")[0].split(",")[0].strip()
+            groups.setdefault(own, []).append(oc["message"])
+    if not groups:
+        print("nothing to send: no owner item has Send"); return
+    page = r.get("page_url", "")
+    lines = [f"**Design review, {'Review 1' if r.get('review') == 'R1' else 'Review 3'}: {r.get('title','')}: items for you**", ""]
+    lines.append("These came up in the design review. They do not block the design sign-off." + (f" Review page: {page}" if page else ""))
+    for own, msgs in groups.items():
+        lines += ["", f"@{own}"] + [f"{i}. {m}" for i, m in enumerate(msgs, 1)]
+    out = out or os.path.join(os.path.dirname(path), "MSG_owners_ticket.md")
+    open(out, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    print(f"wrote {out}: {sum(len(v) for v in groups.values())} item(s) for {', '.join(groups)}")
 
 
 def cmd_learn(path, cal=None):
@@ -670,6 +728,8 @@ if __name__ == "__main__":
         cmd_judge(*a[1:])
     elif c == "reply" and len(a) == 4:
         cmd_reply(*a[1:])
+    elif c == "owners" and len(a) in (2, 3):
+        cmd_owners(*a[1:])
     elif c == "learn" and len(a) in (2, 3):
         cmd_learn(*a[1:])
     elif c == "stats" and len(a) in (1, 2):

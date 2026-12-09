@@ -83,6 +83,8 @@ Each reviewer writes `lanes/<lane>.json` with the same shape (only its own check
         "fix_shot": {"screen": "cc12", "label": "Use this pattern"},
         "why": ""                      // kind none only: why no screen can show it
       },
+      "owner_msg": "",                 // decider other: the drafted message to the owner; the designer can edit it on the page
+      // owner_call (set by drcheck reply): {"call": "send", "message", "who", "date"} or {"call": "dont", "why", ...}
       "status": "open",                // open | fixed | accepted (designer accepted it as is: Won't fix or Not a problem) | dropped
       // designer_view (set by drcheck reply or judge): {"view": "agree|accept|reject", "who", "why"}
       //   agree = Fix it, accept = Won't fix (real, not fixed now), reject = Not a problem
@@ -97,7 +99,9 @@ Each reviewer writes `lanes/<lane>.json` with the same shape (only its own check
       "about": "R1-S5",                // a check id or a finding id
       "text": "Which return route should be first: engineer at home or partner office?",
       "options": [
-        {"key": "A", "label": "Engineer at home first", "goal": "...", "customer_effort": "...", "risk": "...", "team_effort": "..."},
+        {"key": "A", "label": "Engineer at home first", "goal": "...", "customer_effort": "...", "risk": "...", "team_effort": "...",
+         "visual": {"kind": "sketch", "screens": [{"title": "Return", "rows": [{"t": "h", "text": "Engineer comes home"}, {"t": "btn", "text": "Book a time", "new": true}]}]}},
+                                       // every option of a designer question is drawn (screen, flow or a rough sketch; agents/illustrator.md), unless the question says visual_why
         {"key": "B", "label": "Office first", "goal": "...", "customer_effort": "...", "risk": "...", "team_effort": "..."}
       ],
       "suggested": "A",
@@ -105,6 +109,7 @@ Each reviewer writes `lanes/<lane>.json` with the same shape (only its own check
       "background": "",                // optional, at most 45 words: how we got here (dates, quotes, files); shown folded
       "for": "designer",               // designer | other
       "in_first_message": true,        // at most 5 questions go in the first message; the rest stay on the page
+      "visual_why": "",                // only when no screen can show the options (a test plan, a rule): why
       "answer": ""                     // filled when answered: "A by Rukmum, 2026-12-08 15:02"
     }
   ],
@@ -134,3 +139,4 @@ Rules the checker enforces:
 - `questions[].answer`: `"B by <who>, <date>"`.
 - `designer_notes`: `[{"who", "date", "text"}]`, from a "Change: ..." line.
 - Reply line per problem: `F2 Won't fix (<short title>): <reason>`, `F5 Not a problem: <reason>`, `F7 Fix it`. A reason is needed for the first two.
+- Reply line per item for another owner: `F4 Send to <owner>: <message>`, `F6 Don't send: <reason>`, `F9 Not a problem: <reason>`. `drcheck.py owners <review.json>` turns every Send into one ticket comment (`MSG_owners_ticket.md`), grouped by owner, each owner tagged; it is posted only on "post it".

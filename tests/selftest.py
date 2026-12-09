@@ -18,7 +18,8 @@ def good():
         if not cid.startswith("R3-"): continue
         d = "agent" if "agent" in ds else "designer"
         cs.append({"id": cid, "lane": "x", "decider": d, "result": "pass" if d == "agent" else "for_designer", "evidence": ["screen cc1"], "note": "ok"})
-    opt = lambda k: {"key": k, "label": "Option " + k, "goal": "g", "customer_effort": "c", "risk": "r", "team_effort": "t"}
+    sk = lambda k: {"kind": "sketch", "screens": [{"title": "Screen", "rows": [{"t": "h", "text": "Heading"}, {"t": "box", "text": "Option " + k, "new": True}, {"t": "btn", "text": "OK"}]}]}
+    opt = lambda k: {"key": k, "label": "Option " + k, "goal": "g", "customer_effort": "c", "risk": "r", "team_effort": "t", "visual": sk(k)}
     qs = [{"id": f"Q{i}", "about": c["id"], "text": "Which way?", "options": [opt("A"), opt("B")], "suggested": "A", "why": "Because.", "for": "designer", "answer": ""}
           for i, c in enumerate([c for c in cs if c["decider"] == "designer"], 1)]
     f = {"id": "F1", "check": "R3-V2", "lane": "visual", "what": "Chat buttons are 45 dp tall.", "why": "Hard to tap for many customers.", "rule": "R3-V2", "evidence": ["hf3-chat"], "where": ["hf3-chat"], "severity": "medium", "sure": 95, "decider": "agent", "status": "open", "due": "before release", "affects": {"part": "quality", "how": "Small buttons are missed"},
@@ -63,6 +64,8 @@ bad = {
  "nothing said about what works": lambda r: r.pop("works"),
  "open problem with no due point": lambda r: r["findings"][0].pop("due"),
  "too many words": lambda r: r["findings"][0].update(what=" ".join(["word"] * 30)),
+ "question options not drawn": lambda r: [o.pop("visual") for o in r["questions"][0]["options"]],
+ "sketch screen with nothing on it": lambda r: r["questions"][0]["options"][0].update(visual={"kind": "sketch", "screens": [{"title": "x", "rows": []}]}),
 }
 ok = drcheck.validate(good())
 assert not ok, ok
@@ -101,4 +104,18 @@ closed = code2 == 0 and f2["status"] == "accepted" and "won't fix" in f2["accept
 print(("caught" if short_refused else "MISSED") + ": not a problem without a reason")
 print(("ok" if closed else "BROKEN") + ": won't fix with a reason closes the problem and the review still passes")
 failed += (not short_refused) + (not closed)
+# Owner items: Send carries the message, Don't send needs a reason, and the owners' ticket comment groups them
+def reply_other(text):
+    g = good(); g["findings"].append(dict(g["findings"][0], id="F8", decider="other", owner="Shreyansh Ranjan (PM)", visual={"kind": "none", "why": "plan"}))
+    rp = os.path.join(td, "reply2.json"); json.dump(g, open(rp, "w"))
+    res = subprocess.run([sys.executable, "-c", f"import sys;sys.path.insert(0,{os.path.join(ROOT,'checks')!r});import drcheck;drcheck.CAL={os.path.join(td,'cal.jsonl')!r};drcheck.cmd_reply({rp!r},{text!r},'Designer');drcheck.cmd_owners({rp!r})"], capture_output=True, text=True)
+    return res.returncode, rp
+c3, rp3 = reply_other("F8 Send to Shreyansh: please add a target and a date to the goal")
+sent = c3 == 0 and "@Shreyansh Ranjan" in open(os.path.join(td, "MSG_owners_ticket.md")).read()
+dont_refused = reply_other("F8 Don't send: no")[0] != 0
+own_on_mine = reply_other(f"{fid} Send to PM: please fix this one now")[0] != 0
+print(("ok" if sent else "BROKEN") + ": send to owner goes into one tagged ticket comment")
+print(("caught" if dont_refused else "MISSED") + ": don't send without a reason")
+print(("caught" if own_on_mine else "MISSED") + ": send used on the designer's own problem")
+failed += (not sent) + (not dont_refused) + (not own_on_mine)
 sys.exit(1 if failed else 0)
