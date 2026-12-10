@@ -333,8 +333,8 @@ def build(r):
     qids = json.dumps([q["id"] for q in r["questions"]])
     terms_js = json.dumps([{"term": t["term"], "means": t["means"]} for t in ctx.get("terms") or []], ensure_ascii=False).replace("</", "<\\/")
     title = f'Design review: {r["title"]} ({"Review 1" if r["review"] == "R1" else "Review 3"})'
-    return f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}</title>
-<style>
+    return f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>{e(title)}</title>
+<style>:root{{color-scheme:only light}}html{{background:#fff}}
 :root{{--ink:#161021;--mute:#5c5470;--line:#e7e1ee;--card:#faf7fc;--pink:#D9008D;--pinks:#FFE3F4;--lav:#F7F3FA}}
 *{{box-sizing:border-box}}body{{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif;color:var(--ink);background:#fff}}
 header{{padding:28px max(4vw,16px) 8px;max-width:1080px;margin:auto}}.eyebrow{{color:var(--pink);font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase}}

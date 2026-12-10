@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Design Review Agent guide</title>
 <style>
@@ -11,8 +12,8 @@
    COLOUR Wiom: ink plum #161021, brand pink #D9008D, soft pink #FFCCED, white; night plum ground
    TYPE Noto Sans 800 titles + Noto Sans text (Devanagari for Hindi lines)
    LAYOUT title band with the route under it; then sections in one 1100px column, tables full width */
-:root{color-scheme:light;--bg:light-dark(#ffffff,#120d1b);--ink:light-dark(#161021,#f3eef8);--mute:light-dark(#5c5470,#b9b0c8);--line:light-dark(#e7e1ee,#2c2340);--card:light-dark(#faf7fc,#1a1426);--pink:#D9008D;--pinks:light-dark(#FFE3F4,#3a1030);--plum:#161021;--you:light-dark(#4b2bb3,#b3a0ff);--yous:light-dark(#ece7ff,#241c45);--ok:light-dark(#00804a,#4fd19a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+:root{color-scheme:only light;--bg:#ffffff;--ink:#161021;--mute:#5c5470;--line:#e7e1ee;--card:#faf7fc;--pink:#D9008D;--pinks:#FFE3F4;--plum:#161021;--you:#4b2bb3;--yous:#ece7ff;--ok:#00804a}
+
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:64px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans","Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
